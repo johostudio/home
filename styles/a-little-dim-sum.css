@@ -322,25 +322,12 @@ figcaption .text-link, .viewer-bottom .text-link { flex: none; font-size: 13px; 
 .shot-cues dt { color: #e6eef6; margin-bottom: 3px; }
 .monitor-label { color: var(--film-muted); font-size: 12px; margin-bottom: 6px; }
 .writeup-body .grade-pair img { border-radius: 8px 8px 0 0; }
-.writeup-body .grade-example img { border-radius: 8px; cursor: default; }
-.grade-example p { font-size: 15px; line-height: 1.6; margin: 12px 0 0; }
-.writeup-main .grade-diagram {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  display: block;
-  border-radius: 8px;
-  color: var(--film-accent);
-  background-color: #0d1729;
-  background-image: linear-gradient(#ffffff09 1px,transparent 1px), linear-gradient(90deg,#ffffff09 1px,transparent 1px);
-  background-size: 10% 16.67%;
-  border: 1px solid var(--film-line);
-}
-.grade-diagram path { fill: none; stroke: currentColor; stroke-width: 1.65; }
-.grade-diagram .reference-line { stroke: var(--film-muted); stroke-dasharray: 3 4; stroke-width: 1; }
-.nodes rect { fill: #17233a; stroke: #65738c; }
-.nodes text { font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: #e6eef6; }
-.curve-points { fill: #fff; stroke: #331944; }
+/* Keep the editing interface intact, including the extra-wide node graph. */
+.writeup-body .resolve-shot img { aspect-ratio: auto; height: auto; object-fit: contain; }
+.writeup-body .resolve-shot figcaption { flex-direction: row; gap: 16px; }
+.resolve-shot figcaption strong { font-weight: 600; margin-right: 4px; }
+.capture-index { font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resolve-shot .inspect { box-shadow: 0 0 0 1px var(--film-line); }
 .grade-pair canvas {
   display: block;
   width: 100%;
@@ -382,6 +369,20 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
 #screen { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
 #screen iframe { width: 100%; height: 100%; display: block; }
 #lightbox img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 155px); object-fit: contain; cursor: default; }
+#actual-size {
+  margin-left: auto;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 18px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #e6eef6;
+  min-width: 56px;
+}
+#actual-size:hover { border-color: var(--film-accent); }
+.visual-canvas { border-radius: 6px; }
+#lightbox .zoomable img { cursor: zoom-in; }
+.visual-canvas.actual-size { overflow: auto; max-height: calc(100dvh - 155px); overscroll-behavior: contain; }
+#lightbox .actual-size img { width: auto; max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
 
 /* Keep the shared clock row clear of the back link on smaller displays. */
 @media (min-width: 769px) and (max-width: 1279px) {
@@ -409,7 +410,7 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
   .story-notes .study-head { flex-direction: column; align-items: flex-start; gap: 12px; }
   .shot-index { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
   .shot-index button::after { font-size: 10px; }
-  .grade-example .grade-pair { grid-template-columns: 1fr; gap: 14px; }
+  .resolve-shot .expand { width: 30px; height: 30px; right: 8px; bottom: 8px; }
   .selected-shot { flex-direction: row; align-items: center; }
   #shot-number { margin-right: 6px; }
   .filmstrip { gap: 5px; }
@@ -429,7 +430,7 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
 @media (max-height: 480px) {
   dialog { width: 85vw; }
   #screen { max-height: 62dvh; }
-  #lightbox img { max-height: 56dvh; }
+  #lightbox img, .visual-canvas.actual-size { max-height: 56dvh; }
 }
 
 /* Bring the writeup into view once. Carousels only move on request. */

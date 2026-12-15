@@ -24,7 +24,7 @@
     });
     let start;
     swipeArea.addEventListener('touchstart', event => {
-      start = event.touches.length === 1 && !event.target.closest('button,a') ? event.touches[0] : null;
+      start = event.touches.length === 1 && !event.target.closest('button,a,.actual-size') ? event.touches[0] : null;
     }, { passive: true });
     swipeArea.addEventListener('touchend', event => {
       if (!start || event.touches.length) return;
@@ -82,25 +82,51 @@
   ];
   let collection;
   let selected;
+  const sizeButton = $('#actual-size');
+  const viewport = $('.visual-canvas', viewer);
+  const visual = $('img', viewer);
+  function setSize(full, x = .5, y = .5) {
+    viewport.classList.toggle('actual-size', full);
+    viewport.tabIndex = full ? 0 : -1;
+    sizeButton.setAttribute('aria-pressed', String(full));
+    sizeButton.textContent = full ? 'Fit' : '100%';
+    sizeButton.setAttribute('aria-label', full ? 'Fit image to screen' : 'View image at actual size');
+    if (full) {
+      viewport.scrollLeft = visual.width * x - viewport.clientWidth / 2;
+      viewport.scrollTop = visual.height * y - viewport.clientHeight / 2;
+      viewport.focus({ preventScroll: true });
+    }
+  }
+  sizeButton.addEventListener('click', () => setSize(!viewport.classList.contains('actual-size')));
+  visual.addEventListener('click', event => {
+    if (sizeButton.hidden) return;
+    setSize(!viewport.classList.contains('actual-size'), event.offsetX / visual.width, event.offsetY / visual.height);
+  });
   function showVisual(change) {
     selected = wrap(selected + change, collection.length);
     const [name, caption, description] = collection[selected];
-    const image = $('img', viewer);
-    image.src = name.endsWith('.webp') ? name : media + name + '.webp';
-    image.alt = description || caption;
-    $('#image-description').textContent = (selected + 1) + ' / ' + collection.length + '  —  ' + caption;
-    animate(image, [{ opacity: .25 }, { opacity: 1 }], 370);
+    setSize(false);
+    visual.src = name.endsWith('.webp') ? name : media + name + '.webp';
+    visual.alt = description || caption;
+    const count = collection.length > 1 ? (selected + 1) + ' / ' + collection.length + '  —  ' : '';
+    $('#image-description').textContent = count + caption;
+    animate(visual, [{ opacity: .25 }, { opacity: 1 }], 370);
   }
-  function enlarge(items, index, heading) {
+  function enlarge(items, index, heading, zoomable = false) {
     collection = items;
     selected = index;
+    sizeButton.hidden = !zoomable;
+    viewport.classList.toggle('zoomable', zoomable);
     $('#visual-heading').textContent = heading;
     $('.viewer-bottom > div', viewer).hidden = items.length === 1;
     showVisual(0);
     viewer.showModal();
   }
   carousel(viewer, showVisual);
-  $('#boards').addEventListener('click', () => enlarge(boards, 0, 'Storyboards'));
+  viewport.addEventListener('keydown', event => {
+    if (viewport.classList.contains('actual-size')) event.stopPropagation();
+  });
+  $('#boards').addEventListener('click', () => enlarge(boards, 0, 'Storyboards', true));
   let title = 0;
   $('.poster').addEventListener('click', () => enlarge(titles, title, 'Title designs'));
 
@@ -108,10 +134,14 @@
   all('a.inspect').forEach(link => link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !viewer.showModal) return;
     event.preventDefault();
-    const group = link.closest('.match, figure');
-    const links = all('a.inspect', group);
-    const items = links.map(item => [item.href, $('img', item).alt]);
-    enlarge(items, links.indexOf(link), link.dataset.heading || 'Storyboard and shot list');
+    const resolve = link.closest('.resolve-shot');
+    const links = resolve ? all('.resolve-shot a.inspect') : all('a.inspect', link.closest('.match, figure'));
+    const items = links.map(item => {
+      const alt = $('img', item).alt;
+      return [item.href, resolve ? $('strong', item.closest('figure')).textContent : alt, alt];
+    });
+    const heading = resolve ? 'DaVinci Resolve Studio' : link.dataset.heading || 'Storyboard and shot list';
+    enlarge(items, links.indexOf(link), heading, Boolean(resolve));
   }));
 
   function choices(container, update) {
@@ -298,32 +328,6 @@
   });
   choices('.shot-study .choice', index => indexGrid.classList.toggle('sketches', index === 1));
   carousel($('.step-shots'), direction => selectShot(shotIndex + direction), $('.shot-study .match'));
-
-  // Trace only the connected nodes in the mixer grade. The source graph
-  // also has a compound node parked outside the signal path.
-  const graph = $('.nodes');
-  for (let i = 0; i < 12; i++) {
-    const node = document.createElementNS(graph.namespaceURI, 'g');
-    const box = document.createElementNS(graph.namespaceURI, 'rect');
-    const number = document.createElementNS(graph.namespaceURI, 'text');
-    node.setAttribute('transform', 'translate(' + (49 + (i % 4) * 74) + ' ' + (40 + Math.floor(i / 4) * 50) + ')');
-    for (const [key, value] of Object.entries({x: -22, y: -14, width: 44, height: 28, rx: 4})) {
-      box.setAttribute(key, value);
-    }
-    number.textContent = shotNumber(i);
-    node.append(box, number);
-    graph.append(node);
-  }
-  const gradeExamples = all('.grade-example');
-  gradeExamples[1].hidden = true;
-  choices('.resolve-study .choice', index => {
-    gradeExamples.forEach((example, i) => { example.hidden = index !== i; });
-    const active = gradeExamples[index];
-    animate(active, [{ opacity: .25 }, { opacity: 1 }], 440);
-    const path = $('.node-path, .curve-path', active);
-    const length = path.getTotalLength();
-    animate(path, [{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], 900);
-  });
 
   // Plot the real channel levels in the two stills at matching sample sizes.
   let showLuma = false;
