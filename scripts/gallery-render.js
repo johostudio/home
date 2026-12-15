@@ -1,196 +1,196 @@
-;(function () {
-  var grid = document.getElementById('gallery-grid');
-  var filtersNav = document.getElementById('gallery-filters');
-  if (!grid || !filtersNav) return;
-  var FILTER_STORAGE_KEY = 'jh_gallery_filter';
+(() => {
+  'use strict';
 
-  function mergeProjects(records) {
-    var merged = GALLERY_PROJECTS.slice();
-    window.JOHO_CMS.flatten(records).forEach(function (managed) {
-      var index = merged.findIndex(function (project) { return project.slug === managed.slug; });
-      if (index === -1) merged.push(managed);
-      else merged[index] = Object.assign({}, merged[index], managed);
-    });
-    return merged;
+  const grid = document.getElementById('gallery-grid');
+  const graph = document.getElementById('gallery-graph');
+  const filters = document.getElementById('gallery-filters');
+  const search = document.getElementById('gallery-search');
+  const views = document.querySelector('.gallery-views');
+  const empty = document.getElementById('gallery-empty');
+  const categories = new Map(GALLERY_CATEGORIES.map(({ key, label }) => [key, label.replace(/ projects$/, '')]));
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  let projects, filter, view, network;
+
+  function read(key) {
+    try { return sessionStorage.getItem('jh_gallery_' + key); } catch { return null; }
   }
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function remember(key, value) {
+    try { sessionStorage.setItem('jh_gallery_' + key, value); } catch {}
   }
 
-  function boot(projects) {
-
-  var categoryLabelByKey = {};
-  var validFilters = { all: true };
-  GALLERY_CATEGORIES.forEach(function (cat) {
-    categoryLabelByKey[cat.key] = cat.label;
-    validFilters[cat.key] = true;
-    var btn = document.createElement('button');
-    btn.className = 'filter-pill';
-    btn.setAttribute('data-filter', cat.key);
-    btn.textContent = cat.label;
-    filtersNav.appendChild(btn);
-  });
-
-  var sortedAll = projects.slice().sort(function (a, b) {
-    return String(b.date || '').localeCompare(String(a.date || ''));
-  });
-  var sortedAllVisible = sortedAll.filter(function (p) {
-    return p.category !== 'misc';
-  });
-  var sortedByCategory = {};
-  var currentFilter = 'all';
-
-  function normalizeFilter(raw) {
-    var value = String(raw || '').trim().toLowerCase();
-    if (!value) return 'all';
-    return validFilters[value] ? value : 'all';
+  function readState() {
+    const params = new URLSearchParams(location.search);
+    const referrer = document.referrer && new URL(document.referrer);
+    const returning = referrer && referrer.origin === location.origin &&
+      /^\/(projects|writeups)\//.test(referrer.pathname);
+    const previous = key => returning && read(key);
+    const category = params.get('category') || params.get('galleryCategory') || previous('filter');
+    filter = categories.has(category) ? category : 'all';
+    view = (params.get('view') || previous('view')) === 'graph' && window.createGalleryGraph ? 'graph' : 'grid';
+    search.value = params.get('q') ?? (previous('query') || '');
   }
 
-  function readFilterFromUrl() {
-    var params = new URLSearchParams(window.location.search || '');
-    return normalizeFilter(params.get('category') || params.get('galleryCategory'));
-  }
-
-  function persistFilter(filter) {
-    try {
-      window.sessionStorage.setItem(FILTER_STORAGE_KEY, filter);
-    } catch (err) {
-    }
-  }
-
-  function readStoredFilter() {
-    try {
-      return normalizeFilter(window.sessionStorage.getItem(FILTER_STORAGE_KEY));
-    } catch (err) {
-      return 'all';
-    }
-  }
-
-  function updateGalleryUrl(filter) {
-    if (!window.history || !window.history.replaceState) return;
-    var url = new URL(window.location.href);
+  function storeState() {
+    const url = new URL(location.href);
     url.searchParams.delete('galleryCategory');
-    if (filter === 'all') {
-      url.searchParams.delete('category');
-    } else {
-      url.searchParams.set('category', filter);
+    for (const [key, value] of [['category', filter === 'all' ? '' : filter],
+      ['view', view === 'grid' ? '' : view], ['q', search.value.trim()]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
     }
-    window.history.replaceState(window.history.state, '', url.toString());
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    remember('filter', filter);
+    remember('view', view);
+    remember('query', search.value);
   }
 
-  function toProjectHref(project, filter) {
-    var baseHref = project.href ? project.href : 'writeups/' + project.slug + '.html';
-    if (!filter || filter === 'all') return baseHref;
-    var url = new URL(baseHref, window.location.href);
-    if (url.origin !== window.location.origin) return url.toString();
-    url.searchParams.set('galleryCategory', filter);
+  function href(project) {
+    const fallback = 'writeups/' + encodeURIComponent(project.slug) + '.html';
+    let url;
+    try { url = new URL(project.href || fallback, location.href); } catch {}
+    if (!url || !['http:', 'https:'].includes(url.protocol)) return fallback;
+    if (url.origin !== location.origin) return url.href;
+    if (filter !== 'all') url.searchParams.set('galleryCategory', filter);
     return url.pathname + url.search + url.hash;
   }
 
-  function getFiltered(filter) {
-    if (filter === 'all') return sortedAllVisible;
-    if (sortedByCategory[filter]) return sortedByCategory[filter];
-    sortedByCategory[filter] = sortedAll.filter(function (p) {
-      return p.category === filter;
-    });
-    return sortedByCategory[filter];
-  }
-
-  function renderProjects(filter) {
-    grid.textContent = '';
-    var filtered = getFiltered(filter);
-
-    if (filtered.length === 0) {
-      grid.innerHTML = '<div class="gallery-empty">nothing here yet - stay tuned!</div>';
-      return;
+  function setProjects(records) {
+    const all = new Map(GALLERY_PROJECTS.map(p => [p.slug, p]));
+    for (const item of records) {
+      if (!item.slug) continue;
+      if (item.hidden === true) all.delete(item.slug);
+      else all.set(item.slug, { ...all.get(item.slug), ...item });
     }
-
-    var frag = document.createDocumentFragment();
-    filtered.forEach(function (project) {
-      var card = document.createElement('a');
-      card.className = 'project-card';
-      card.href = toProjectHref(project, filter);
-      card.setAttribute('aria-label', project.title);
-
-      var catLabel = categoryLabelByKey[project.category] || project.category;
-      var dateParts = String(project.date || '').split('-');
-      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      var monthIndex = parseInt(dateParts[1], 10) - 1;
-      var dateStr = dateParts[0] ? ((months[monthIndex] ? months[monthIndex] + ' ' : '') + dateParts[0]) : '';
-
-      var thumbHTML = '';
-      if (project.thumb) {
-        thumbHTML = '<div class="project-thumb"><img src="' + escapeHtml(project.thumb) + '" alt="' + escapeHtml(project.title) + '" loading="lazy" decoding="async" fetchpriority="low" width="112" height="112"></div>';
-      } else {
-        thumbHTML = '<div class="project-thumb"><div class="project-thumb-placeholder">&starf;</div></div>';
+    const visible = [...all.values()].filter(p => p.category !== 'misc' && p.title)
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    // Most live records duplicate the static seed. Avoid a second entrance animation.
+    if (projects && visible.length === projects.length && visible.every((p, i) =>
+      ['slug', 'title', 'category', 'date', 'description', 'href', 'thumb', 'related'].every(key => p[key] === projects[i][key]))) return;
+    projects = visible;
+    filters.replaceChildren();
+    for (const [key, label] of [['all', 'all'], ...categories]) {
+      const count = key === 'all' ? projects.length : projects.filter(p => p.category === key).length;
+      if (key !== 'all' && !count && key !== filter) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'filter-pill';
+      button.dataset.filter = key;
+      button.textContent = label;
+      if (key === 'all') {
+        const number = document.createElement('sup');
+        number.textContent = count;
+        button.append(number);
       }
-
-      card.innerHTML =
-        thumbHTML +
-        '<div class="project-info">' +
-        '<div class="project-meta-row">' +
-        '<span class="project-date">' + escapeHtml(dateStr) + '</span>' +
-        '<span class="project-category-tag">' + escapeHtml(catLabel) + '</span>' +
-        '</div>' +
-        '<div class="project-title">' + escapeHtml(project.title) + '</div>' +
-        '<div class="project-desc">' + escapeHtml(project.description) + '</div>' +
-        '<span class="project-read-more">Read more &rarr;</span>' +
-        '</div>';
-
-      frag.appendChild(card);
-    });
-
-    grid.appendChild(frag);
+      filters.append(button);
+    }
+    render();
   }
 
-  function setActiveFilter(filter) {
-    currentFilter = normalizeFilter(filter);
-    filtersNav.querySelectorAll('.filter-pill').forEach(function (p) {
-      p.classList.toggle('active', p.getAttribute('data-filter') === currentFilter);
-    });
-    updateGalleryUrl(currentFilter);
-    persistFilter(currentFilter);
-    renderProjects(currentFilter);
+  function card(project, index) {
+    const anchor = document.createElement('a');
+    anchor.className = 'project-card';
+    anchor.href = href(project);
+    anchor.dataset.category = project.category;
+    anchor.dataset.slug = project.slug;
+    anchor.dataset.noLightbox = '';
+    anchor.innerHTML = '<div class="project-thumb"><span class="project-fallback"></span>' +
+      '<span class="project-desc"></span></div>' +
+      '<div class="project-info"><span class="project-title"></span>' +
+      '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></div>' +
+      '<div class="project-meta"><span></span><time></time></div>';
+    const thumb = anchor.querySelector('.project-thumb');
+    const title = project.title;
+    anchor.querySelector('.project-title').textContent = title;
+    anchor.querySelector('.project-desc').textContent = project.description || '';
+    anchor.querySelector('.project-meta span').textContent = categories.get(project.category) || project.category;
+    const [year, month] = String(project.date || '').split('-');
+    const date = anchor.querySelector('time');
+    date.textContent = [months[Number(month) - 1], year].filter(Boolean).join(' ');
+    if (year) date.dateTime = project.date;
+    const fallback = anchor.querySelector('.project-fallback');
+    fallback.setAttribute('aria-hidden', 'true');
+    fallback.textContent = title.split(' @ ')[0];
+    if (project.slug === 'wind-vane') {
+      fallback.innerHTML = '<svg viewBox="0 0 220 120"><circle cx="110" cy="60" r="47"/><circle cx="110" cy="60" r="42" stroke-dasharray="1 7.24"/><path d="M110 6v12m0 84v12M55 60h12m86 0h12"/><g transform="rotate(-31 110 60)"><path d="M36 60h149m-149 0 25-11-4 11 4 11zM151 60l9-13h25l-8 13 8 13h-25z"/><circle cx="110" cy="60" r="5"/></g></svg>';
+    }
+    if (project.thumb) {
+      const image = new Image();
+      image.alt = '';
+      image.loading = index < 3 ? 'eager' : 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', () => image.remove());
+      image.addEventListener('load', () => fallback.remove());
+      image.src = project.thumb;
+      thumb.prepend(image);
+    }
+    return anchor;
   }
 
-  filtersNav.addEventListener('click', function (e) {
-    var btn = e.target.closest('.filter-pill');
-    if (!btn) return;
-    setActiveFilter(btn.getAttribute('data-filter'));
-  });
+  function chooseCategory(category) {
+    filter = category;
+    render();
+  }
 
-  window.addEventListener('popstate', function () {
-    setActiveFilter(readFilterFromUrl());
-  });
+  function filterEdges() {
+    filters.classList.toggle('more-left', filters.scrollLeft > 3);
+    filters.classList.toggle('more-right', filters.scrollLeft + filters.clientWidth < filters.scrollWidth - 3);
+  }
 
-  var initial = readFilterFromUrl();
-  if (initial === 'all') {
-    try {
-      if (document.referrer) {
-        var refUrl = new URL(document.referrer, window.location.href);
-        var fromDetail = refUrl.origin === window.location.origin &&
-          (/\/writeups\//.test(refUrl.pathname) || /\/projects\//.test(refUrl.pathname));
-        if (fromDetail) {
-          initial = readStoredFilter();
-        }
+  function render() {
+    storeState();
+    for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.view === view);
+    for (const button of filters.children) button.setAttribute('aria-pressed', button.dataset.filter === filter);
+    const active = filters.querySelector('[aria-pressed="true"]');
+    if (active && filters.scrollWidth > filters.clientWidth) {
+      const bounds = active.getBoundingClientRect();
+      const rail = filters.getBoundingClientRect();
+      if (bounds.left < rail.left + 15 || bounds.right > rail.right - 15) {
+        filters.scrollLeft += (bounds.left + bounds.right - rail.left - rail.right) / 2;
       }
-    } catch (err) {
+    }
+    filterEdges();
+    const query = search.value.trim().toLowerCase().split(/\s+/);
+    const results = projects.filter(p => {
+      if (filter !== 'all' && p.category !== filter) return false;
+      const text = [p.title, p.description, p.category, categories.get(p.category), p.date].join(' ').toLowerCase();
+      return query.every(term => text.includes(term));
+    });
+    document.getElementById('gallery-count').textContent = results.length + (results.length === 1 ? ' project' : ' projects');
+    empty.hidden = results.length > 0;
+    grid.hidden = !results.length || view !== 'grid';
+    graph.hidden = !results.length || view !== 'graph';
+    if (!grid.hidden) grid.replaceChildren(...results.map(card));
+    if (!graph.hidden) {
+      network ||= window.createGalleryGraph(graph, categories, chooseCategory);
+      network.show(results, href);
     }
   }
-  setActiveFilter(initial);
-  }
 
+  filters.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) chooseCategory(button.dataset.filter);
+  });
+  filters.addEventListener('scroll', filterEdges, { passive: true });
+  window.addEventListener('resize', filterEdges, { passive: true });
+  views.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || view === button.dataset.view) return;
+    view = button.dataset.view;
+    render();
+  });
+  search.addEventListener('input', render);
+  empty.querySelector('button').addEventListener('click', () => {
+    search.value = '';
+    chooseCategory('all');
+    search.focus({ preventScroll: true });
+  });
+  if (!window.createGalleryGraph) views.hidden = true;
+  window.addEventListener('popstate', () => { readState(); render(); });
+  readState();
+  setProjects([]);
   if (window.JOHO_CMS) {
-    window.JOHO_CMS.list('projects')
-      .then(function (records) { boot(mergeProjects(records)); })
-      .catch(function () { boot(GALLERY_PROJECTS); });
-  } else {
-    boot(GALLERY_PROJECTS);
+    window.JOHO_CMS.list('projects').then(rows => setProjects(window.JOHO_CMS.flatten(rows)))
+      .catch(() => { /* The local catalogue is already visible. */ });
   }
 })();

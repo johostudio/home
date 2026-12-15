@@ -2,7 +2,7 @@
   var path = window.location.pathname;
   var inSub = path.indexOf('/projects/') !== -1 || path.indexOf('/writeups/') !== -1;
   var base = inSub ? '../' : '';
-  var isArchivePage = path.indexOf('archives') !== -1 || path.indexOf('atlas') !== -1 || path.indexOf('bookshelf') !== -1 || path.indexOf('scrambled') !== -1;
+  var isArchivePage = /\/(archives|atlas|bookshelf|scrambled|cat-shelter)(?:\.html)?\/?$/.test(path);
   var isLightPage = path.indexOf('work') !== -1 || path.indexOf('autumn') !== -1;
   
   var isHome = (path === '/' || path.endsWith('/index.html') || path.endsWith('/index') || path === '' || path.indexOf('index') !== -1);
@@ -118,10 +118,8 @@
     '  padding-top: 26px;',
     '  padding-bottom: 1.75rem;',
     '  pointer-events: none;',
-    '  transition: background 0.42s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease;',
-    '  will-change: background, backdrop-filter;',
-    '  --jh-fade-color: rgba(7, 16, 33, 0.66);',
-    '  --jh-fade-mid: rgba(7, 16, 33, 0.26);',
+    '  --jh-tint: 7, 16, 33;',
+    '  --jh-depth: 0;',
     '  overflow: visible;',
     '}',
     '',
@@ -134,36 +132,75 @@
     '  padding: 0 1rem;',
     '}',
     '',
-    '.jh-header.jh-scrolled {',
-    '  pointer-events: none;',
-    '  background: transparent;',
-    '}',
-
-    '.jh-header.jh-scrolled::before {',
-    '  content: "";',
-    '  position: absolute;',
-    '  left: 0;',
-    '  right: 0;',
-    '  top: -2px;',
-    '  height: 148px;',
-    '  pointer-events: none;',
-    '  background: linear-gradient(to bottom, var(--jh-fade-color) 0%, var(--jh-fade-mid) 52%, rgba(0, 0, 0, 0.05) 82%, rgba(0, 0, 0, 0) 100%);',
-    '  backdrop-filter: blur(16px);',
-    '  -webkit-backdrop-filter: blur(16px);',
-    '  mask-image: linear-gradient(to bottom, black 0%, black 62%, transparent 100%);',
-    '  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 62%, transparent 100%);',
-    '  box-shadow: 0 24px 34px -30px var(--jh-fade-color);',
-    '}',
-    '',
+    // Each layer samples the page independently. The wrapper itself must
+    // remain transparent and unfiltered or it becomes a new backdrop root.
+    `
+    :root { --jh-glass-height: 196px; }
+    #writeup-body > :is(h1, h2, h3) { scroll-margin-top: var(--jh-glass-height); }
+    .jh-glass {
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 auto;
+      height: var(--jh-glass-height);
+      pointer-events: none;
+    }
+    .jh-glass > span, .jh-glass::after {
+      position: absolute;
+      inset: 0;
+      opacity: var(--jh-depth);
+      transition: opacity 180ms ease-out;
+    }
+    .jh-glass::after {
+      content: "";
+      background: linear-gradient(to bottom,
+        rgba(var(--jh-tint), .98), rgba(var(--jh-tint), .94) 43%,
+        rgba(var(--jh-tint), .78) 60%, rgba(var(--jh-tint), .18) 86%, transparent);
+    }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
+              ((mask-image: linear-gradient(black, transparent)) or (-webkit-mask-image: linear-gradient(black, transparent))) {
+      .jh-glass > span {
+        -webkit-backdrop-filter: blur(var(--radius));
+        backdrop-filter: blur(var(--radius));
+        -webkit-mask-image: var(--falloff);
+        mask-image: var(--falloff);
+      }
+      .jh-glass > span:nth-child(1) {
+        --radius: 3px;
+        --falloff: linear-gradient(black 56%, rgba(0,0,0,.55) 78%, transparent);
+      }
+      .jh-glass > span:nth-child(2) {
+        --radius: 8px;
+        --falloff: linear-gradient(black 40%, transparent 85%);
+      }
+      .jh-glass > span:nth-child(3) {
+        --radius: 17px;
+        --falloff: linear-gradient(black 18%, transparent 68%);
+      }
+      .jh-glass::after {
+        background: linear-gradient(to bottom,
+          rgba(var(--jh-tint), .80), rgba(var(--jh-tint), .63) 40%,
+          rgba(var(--jh-tint), .43) 60%, rgba(var(--jh-tint), .08) 86%, transparent);
+      }
+    }
+    @media (max-width: 768px) {
+      :root { --jh-glass-height: 128px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .jh-header .jh-glass > span, .jh-header .jh-glass::after,
+      .jh-header .jh-mobile-dropdown { transition: none; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .jh-glass > span { display: none; }
+      .jh-glass::after { background: linear-gradient(rgb(var(--jh-tint)) 65%, transparent); }
+    }
+    `,
     '.jh-home-header .jh-logo { color: #000 !important; }',
     '.jh-home-header .jh-nav { background: rgba(208, 208, 208, 0.56); border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 999px; padding: 0.44rem 1.05rem; }',
     '.jh-home-header .jh-nav a { color: rgba(0, 0, 0, 0.68) !important; }',
     '.jh-home-header .jh-nav a:hover, .jh-home-header .jh-nav a.jh-cur { color: #000 !important; }',
     '.jh-home-header .jh-hamburger { color: #000 !important; }',
-    '.jh-home-header.jh-scrolled { background: rgba(214, 214, 214, 0.62) !important; transition: background 0.42s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.42s cubic-bezier(0.22, 1, 0.36, 1); }',
-    '.jh-home-header { --jh-fade-color: rgba(214, 214, 214, 0.66); --jh-fade-mid: rgba(214, 214, 214, 0.24); }',
-    '.jh-archives-header.jh-scrolled { background: rgba(0, 0, 0, 0.78) !important; }',
-    '.jh-archives-header { --jh-fade-color: rgba(0, 0, 0, 0.84); --jh-fade-mid: rgba(0, 0, 0, 0.3); }',
+    '.jh-home-header { --jh-tint: 255, 255, 255; }',
+    '.jh-archives-header { --jh-tint: 0, 0, 0; }',
     '.jh-archives-header .jh-nav { background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.14); }',
     '.jh-archives-header .jh-nav a:hover, .jh-archives-header .jh-nav a.jh-cur { color: #fff !important; }',
     '',
@@ -270,11 +307,6 @@
     '  .jh-header {',
     '    padding-top: 20px;',
     '    padding-bottom: 1rem;',
-    '  }',
-    '',
-    '  .jh-header.jh-scrolled::before {',
-    '    top: -2px;',
-    '    height: 124px;',
     '  }',
     '',
     '  .jh-nav { display: none !important; }',
@@ -394,9 +426,10 @@
     header.className += ' jh-archives-header';
   }
   header.innerHTML =
+    '<div class="jh-glass" aria-hidden="true"><span></span><span></span><span></span></div>' +
     '<div class="jh-header-top">' +
     '<a class="jh-logo" href="' + base + '.">' +
-    '<img src="' + base + 'favicon.ico" alt="" ' +
+    '<img src="' + base + 'favicon-32x32.png" alt="" ' +
     'onerror="this.style.display=\'none\'">' +
     'johostudio' +
     '</a>' +
@@ -581,28 +614,32 @@
     ensureImageLightbox();
   }
 
-  var isScrolled = false;
-  function updateScroll() {
-    var y = window.scrollY || 0;
-    var next = isScrolled ? y > 8 : y > 18;
-    if (next === isScrolled) return;
-    isScrolled = next;
-    if (isScrolled) {
-      header.classList.add('jh-scrolled');
-    } else {
-      header.classList.remove('jh-scrolled');
-    }
-  }
-
+  var homeOverlay;
+  var previousDepth = -1;
   var headerScrollTick = false;
-  window.addEventListener('scroll', function () {
+  function updateScroll() {
+    headerScrollTick = false;
+    var y = Math.max(window.scrollY || 0, homeOverlay ? homeOverlay.scrollTop : 0);
+    var depth = Math.min(1, y / 72);
+    if (depth === previousDepth) return;
+    previousDepth = depth;
+    header.style.setProperty('--jh-depth', depth.toFixed(3));
+    header.classList.toggle('jh-scrolled', y > 0);
+  }
+  function scheduleHeaderScroll() {
     if (headerScrollTick) return;
     headerScrollTick = true;
-    requestAnimationFrame(function () {
-      headerScrollTick = false;
+    requestAnimationFrame(updateScroll);
+  }
+  window.addEventListener('scroll', scheduleHeaderScroll, { passive: true });
+  window.addEventListener('pageshow', scheduleHeaderScroll);
+  if (isHome) {
+    document.addEventListener('DOMContentLoaded', function () {
+      homeOverlay = document.getElementById('home-overlay');
+      if (homeOverlay) homeOverlay.addEventListener('scroll', scheduleHeaderScroll, { passive: true });
       updateScroll();
     });
-  }, { passive: true });
+  }
   updateScroll();
 
   if (document.body) {

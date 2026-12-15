@@ -10,6 +10,7 @@
   let data, published, revision, icons, selection, editing, lastInput, lastTime;
   let saving = false;
   let pendingDraft;
+  let preserveOnExit = false;
 
   function status(text, error = false) {
     $('status').textContent = text;
@@ -33,13 +34,20 @@
     $('publish').disabled = !changed;
     $('draft').hidden = true;
     try {
-      if (changed) localStorage.setItem(draftKey, JSON.stringify({ revision, data }));
+      if (changed) localStorage.setItem(draftKey, JSON.stringify({ revision, data, savedAt: Date.now() }));
       else localStorage.removeItem(draftKey);
+      preserveOnExit = false;
       status(changed ? 'draft saved on this device' : 'up to date with the live site');
     } catch {
-      status('local storage unavailable · keep this page open until you publish', true);
+      preserveOnExit = changed;
+      status('local storage unavailable · download a draft before leaving', true);
     }
   }
+  window.addEventListener('beforeunload', event => {
+    if (!preserveOnExit) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
 
   // Export the editor document only. No passwords, account data or browser
   // storage are included. This works even if the CMS cannot be reached.
@@ -242,12 +250,19 @@
 
   function drawIndex() {
     const list = $('marks');
+    const socials = $('social-index');
+    const terms = $('link-search').value.toLowerCase().trim().split(/\s+/);
+    const matches = part => {
+      const value = [part.text, part.label, part.href, part.title, part.description].join(' ').toLowerCase();
+      return terms.every(term => value.includes(term));
+    };
     list.replaceChildren();
+    socials.replaceChildren();
     for (const line of [data.tagline, ...data.bio, data.credit]) {
       let end = 0;
       for (const part of line) {
         end += part.text.length;
-        if (!part.style) continue;
+        if (!part.style || !matches(part)) continue;
         const target = { part, line, start: end - part.text.length, end };
         const button = control('Edit ' + part.text, '', () => openDetails(target));
         const label = document.createElement('span');
@@ -257,8 +272,29 @@
         list.append(button);
       }
     }
+    data.socials.forEach((part, social) => {
+      if (!matches(part)) return;
+      const button = control('Edit social link ' + part.label, '', () => openDetails({ social, part }));
+      const label = document.createElement('span');
+      label.textContent = part.label;
+      button.append(icons[social].cloneNode(true), label);
+      if (part.hidden) {
+        const hidden = document.createElement('small');
+        hidden.textContent = 'hidden';
+        button.append(hidden);
+      }
+      socials.append(button);
+    });
     $('count').textContent = list.children.length;
+    $('social-count').textContent = socials.children.length;
+    list.previousElementSibling.hidden = !list.children.length;
+    socials.previousElementSibling.hidden = !socials.children.length;
+    $('no-matches').hidden = list.children.length + socials.children.length > 0;
   }
+  $('link-search').addEventListener('input', () => {
+    drawIndex();
+    $('link-index').scrollTop = 0;
+  });
 
   function selectedRange(input) {
     const current = getSelection();
@@ -319,7 +355,10 @@
     }
     $('new-tab').checked = !!part.newTab;
     $('hide').checked = !!part.hidden;
+    $('image-status').hidden = true;
+    updateSample();
     $('details').showModal();
+    $('details').scrollTop = 0;
     $('href').focus({ preventScroll: true });
   }
 
@@ -341,6 +380,120 @@
         !/\.(?:html?|png|jpe?g|gif|svg|webp|avif|pdf)(?:[?#]|$)/i.test(value)) return 'https://' + value;
     return value;
   }
+
+  function imageStatus(message, error = false) {
+    $('image-status').hidden = !message;
+    $('image-status').textContent = message;
+    $('image-status').classList.toggle('error', error);
+  }
+
+  // Only create text nodes from editable content. Debounce URL changes so
+  // typing a new address doesn't request each incomplete path.
+  let imageTimer;
+  function updateSample() {
+    const social = editing.social != null;
+    const sample = $('sample');
+    const label = $('label').value.trim();
+    if (social) {
+      delete sample.dataset.style;
+      sample.replaceChildren(icons[editing.social].cloneNode(true), label);
+    } else {
+      sample.dataset.style = $('details-form').elements.style.value;
+      sample.textContent = label;
+    }
+    $('destination').textContent = social && $('hide').checked ? 'icon hidden on the homepage'
+      : urlValue('href') || 'no destination link';
+    const title = $('title').value.trim(), description = $('description').value.trim();
+    $('hover-title').textContent = title;
+    $('hover-desc').textContent = description;
+    $('hover-copy').hidden = !title && !description;
+    const image = $('hover-img'), src = urlValue('image');
+    const usable = src && home.validUrl(src, true);
+    const failed = image.dataset.request === src && image.hidden;
+    $('hover-card').hidden = !title && !description && (!usable || failed);
+    $('hover-empty').hidden = !$('hover-card').hidden;
+    if (image.dataset.request === src) return;
+    clearTimeout(imageTimer);
+    image.dataset.request = src;
+    image.hidden = !usable;
+    image.removeAttribute('src');
+    if (!usable) return;
+    imageTimer = setTimeout(() => { image.src = src; }, 220);
+  }
+  $('hover-img').addEventListener('error', event => {
+    if (!event.target.getAttribute('src')) return;
+    event.target.hidden = true;
+    $('hover-card').hidden = $('hover-copy').hidden;
+    $('hover-empty').hidden = !$('hover-card').hidden;
+    imageStatus('could not load that image. check the address or upload a file.', true);
+  });
+  $('details-form').addEventListener('input', event => {
+    if (event.target === $('image')) imageStatus('');
+    updateSample();
+  });
+  $('details').addEventListener('close', () => {
+    clearTimeout(imageTimer);
+    delete $('hover-img').dataset.request;
+    $('hover-img').removeAttribute('src');
+  });
+
+  let uploadFile, uploading = false;
+  $('choose-image').onclick = () => $('image-file').click();
+  $('image-file').onchange = event => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type) || !file.size || file.size > 15 * 1024 * 1024) {
+      imageStatus('choose a JPEG, PNG, WebP, GIF or AVIF image up to 15 MB.', true);
+      return;
+    }
+    uploadFile = file;
+    $('upload-thumb').src = URL.createObjectURL(file);
+    $('filename').textContent = file.name;
+    $('upload-error').textContent = '';
+    try { $('upload-token').value = sessionStorage.getItem(tokenKey) || ''; } catch {}
+    $('upload').showModal();
+    ($('upload-token').value ? $('upload-send') : $('upload-token')).focus();
+  };
+  $('upload').addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
+  $('upload').addEventListener('close', () => {
+    URL.revokeObjectURL($('upload-thumb').src);
+    $('upload-thumb').removeAttribute('src');
+    $('upload-token').value = '';
+    uploadFile = null;
+  });
+  $('upload-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const token = $('upload-token').value.trim();
+    if (uploading || !uploadFile) return;
+    if (!token) {
+      $('upload-error').textContent = 'enter the CMS admin token.';
+      return $('upload-token').focus();
+    }
+    uploading = true;
+    $('upload-error').textContent = '';
+    $('upload-send').textContent = 'uploading…';
+    for (const field of $('upload-form').elements) field.disabled = true;
+    try {
+      const result = await window.JOHO_CMS.upload('resume', uploadFile, token);
+      if (!result?.url || !home.validUrl(result.url, true)) throw new Error('the CMS did not return an image link.');
+      try { sessionStorage.setItem(tokenKey, token); } catch {}
+      $('image').value = result.url;
+      $('image').setCustomValidity('');
+      updateSample();
+      imageStatus('image uploaded · apply to add it to this draft');
+      $('upload').close();
+    } catch (error) {
+      if (error.message === 'admin token required') {
+        try { sessionStorage.removeItem(tokenKey); } catch {}
+        $('upload-error').textContent = 'the CMS rejected this token. check your CMS admin token and retry.';
+      } else $('upload-error').textContent = error.message;
+    } finally {
+      uploading = false;
+      for (const field of $('upload-form').elements) field.disabled = false;
+      $('upload-send').textContent = 'upload image';
+    }
+  });
 
   $('details-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -377,7 +530,8 @@
   $('undo').addEventListener('click', () => step(past, future));
   $('redo').addEventListener('click', () => step(future, past));
   document.addEventListener('keydown', event => {
-    if (document.querySelector('dialog[open]') || !(event.metaKey || event.ctrlKey)) return;
+    if (document.querySelector('dialog[open]') || event.target === $('link-search') ||
+        !(event.metaKey || event.ctrlKey)) return;
     const key = event.key.toLowerCase();
     if (key === 'z') {
       event.preventDefault();
@@ -477,14 +631,18 @@
     if (!pendingDraft || home.fingerprint(pendingDraft.data) === published) return startEditing();
     // Don't let even a single keystroke on a newly opened tab erase recovery data.
     document.querySelector('.workspace').inert = true;
-    status('unpublished draft found · download a copy or restore it to keep editing');
+    status('unpublished draft · restore it or download a copy before editing');
+    const savedAt = pendingDraft.savedAt && new Date(pendingDraft.savedAt);
+    const when = savedAt && Number.isFinite(savedAt.getTime())
+      ? ' · ' + savedAt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     $('draft-message').textContent = pendingDraft.revision === revision
-      ? 'you have an unpublished draft on this device.'
+      ? 'draft saved on this device' + when
       : 'the live page has changed since your last local draft. review before publishing.';
     $('draft').hidden = false;
     $('restore').onclick = () => {
       try {
         const restored = home.check(pendingDraft.data);
+        if (restored.socials.length !== icons.length) throw new Error('this draft has a different set of social icons.');
         startEditing();
         change(() => { data = restored; });
       } catch (error) { status(error.message + ' download your draft for recovery.', true); }

@@ -4,7 +4,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>gallery</title>
+  <title>projects · johostudio</title>
+  <meta name="description" content="Browse Johnny Ho’s films, photography, engineering and design projects in a gallery or explore how they connect.">
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="stylesheet" href="styles/tailwind-prod.css">
@@ -13,7 +14,7 @@
   <link rel="stylesheet" href="styles/gallery.css">
 </head>
 
-<body class="min-h-screen bg-[#071021] text-[#e6eef6]">
+<body class="gallery-page min-h-screen bg-[#071021] text-[#e6eef6]">
   <div class="dot-grid-wrapper"></div>
 
   <script src="scripts/site-header.js"></script>
@@ -24,14 +25,47 @@
     <div class="gallery-container">
       <header class="gallery-header">
         <h1>projects</h1>
-        <p class="gallery-subtitle">a collection of my works across different fields and mediums.</p>
       </header>
 
-      <nav class="gallery-filters" id="gallery-filters">
-        <button class="filter-pill active" data-filter="all">all</button>
-      </nav>
+      <div class="gallery-tools">
+        <nav class="gallery-filters" id="gallery-filters" aria-label="Filter by discipline"></nav>
+        <label class="gallery-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 5.6 5.6"/></svg>
+          <input type="search" id="gallery-search" aria-label="Search projects" placeholder="search projects" autocomplete="off">
+        </label>
+        <div class="gallery-views" role="group" aria-label="Project view">
+          <button type="button" data-view="grid" aria-pressed="true" aria-controls="gallery-grid">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>
+            grid
+          </button>
+          <button type="button" data-view="graph" aria-pressed="false" aria-controls="gallery-graph">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 3.6 6.2M6.7 5l6.7-.7M11.4 13l3.5-6.6"/><circle cx="4" cy="5" r="2.5"/><circle cx="16" cy="4" r="2.5"/><circle cx="10" cy="15.5" r="2.5"/></svg>
+            graph
+          </button>
+        </div>
+      </div>
 
-      <div class="gallery-grid" id="gallery-grid">
+      <p id="gallery-count" class="sr-only" role="status"></p>
+      <div class="gallery-grid" id="gallery-grid" data-no-motion></div>
+      <section class="gallery-graph" id="gallery-graph" aria-label="Project connections" data-no-motion hidden>
+        <p id="graph-shortcuts" class="sr-only">Tab through projects and disciplines. Use the arrow keys to pan, plus and minus to zoom, and Home to recenter. Switch to grid for a list of the same projects.</p>
+        <div id="graph-stage" tabindex="0" role="group" aria-label="Project graph" aria-describedby="graph-shortcuts">
+          <div id="graph-world"><svg aria-hidden="true"></svg></div>
+        </div>
+        <div class="graph-footer">
+          <p id="graph-help">drag to move · select a project to open</p>
+          <div class="graph-controls" role="group" aria-label="Graph controls">
+            <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" data-zoom="fit" aria-label="Recenter graph" title="Recenter graph">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <div id="gallery-empty" hidden>
+        <p>no projects match this selection.</p>
+        <button type="button">show all projects ↗</button>
       </div>
     </div>
   </main>
@@ -48,6 +82,7 @@
   <script src="scripts/cloudflare-config.js"></script>
   <script src="scripts/content-api.js"></script>
   <script src="scripts/gallery-data.js"></script>
+  <script src="scripts/gallery-graph.js"></script>
   <script src="scripts/gallery-render.js"></script>
   <script src="scripts/page-transitions.js"></script>
   <script src="scripts/dot-grid.js"></script>

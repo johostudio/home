@@ -20,12 +20,6 @@ html:not(.ready) .js-only { display: none; }
 }
 .skip:focus { transform: none; }
 :focus-visible { outline: 2px solid var(--film-accent); outline-offset: 4px; }
-/* Keep the body text from showing through the fixed navigation as it scrolls. */
-body .jh-header.jh-scrolled::before {
-  background: #071021;
-  -webkit-mask-image: linear-gradient(black 74%, transparent);
-  mask-image: linear-gradient(black 74%, transparent);
-}
 .writeup-main, dialog { letter-spacing: -.015em; }
 .writeup-body p { text-wrap: pretty; }
 .writeup-main .writeup-date, .writeup-back, .end-links { color: var(--film-muted); }
@@ -391,10 +385,6 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
 @media (max-width: 768px) {
   html { scroll-padding-top: 108px; }
   body .jh-header .jh-mobile-dropdown { position: absolute; top: calc(100% - 1rem); }
-  body .jh-header.jh-scrolled::before {
-    -webkit-mask-image: linear-gradient(black 53%, transparent 80%);
-    mask-image: linear-gradient(black 53%, transparent 80%);
-  }
   .writeup-main { padding-top: calc(var(--clocks-top-mobile, 105px) + 62px); }
 }
 @media (max-width: 600px) {

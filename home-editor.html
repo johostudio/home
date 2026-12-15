@@ -6,11 +6,11 @@
   <meta name="robots" content="noindex,nofollow">
   <title>homepage · content studio</title>
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="styles/home-editor.css">
+  <link rel="stylesheet" href="styles/home-editor.css?v=4">
   <script defer src="scripts/cloudflare-config.js"></script>
   <script defer src="scripts/content-api.js"></script>
   <script defer src="scripts/home-content.js?v=3"></script>
-  <script defer src="scripts/home-editor.js?v=3"></script>
+  <script defer src="scripts/home-editor.js?v=4"></script>
 </head>
 <body>
   <nav>
@@ -20,18 +20,20 @@
   <main>
     <header>
       <div><h1>homepage</h1><p id="status" role="status">loading your homepage…</p></div>
-      <div class="actions" style="flex-wrap:wrap">
-        <button id="import" disabled>import draft</button>
-        <input type="file" id="file" accept=".json,application/json" hidden>
-        <button id="download" disabled>download draft</button>
+      <div class="actions">
         <button id="preview" disabled>preview</button>
         <button class="primary" id="publish" disabled>publish changes</button>
       </div>
     </header>
 
+    <div class="draft-actions">
+      <button id="download" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>download draft</button>
+      <button id="import" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12V2M6 6l4-4 4 4M3 13v4h14v-4"/></svg>import draft</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
     <div id="draft" hidden>
       <span id="draft-message"></span>
-      <button id="restore">restore draft</button><button id="discard">discard</button>
+      <button id="restore" class="primary">restore draft</button><button id="discard">discard</button>
     </div>
     <div class="workspace" hidden>
       <section class="editor" aria-label="Homepage content">
@@ -59,9 +61,19 @@
         </div>
       </section>
       <aside>
-        <h2>links &amp; highlights <span id="count"></span></h2>
-        <p>type directly on the page. click a highlight or social icon to edit its link and hover preview.</p>
-        <div id="marks"></div>
+        <h2>links &amp; highlights</h2>
+        <p>select any link to edit its text, destination or hover preview.</p>
+        <label class="find-link">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="m12.5 12.5 5 5"/></svg>
+          <input type="search" id="link-search" aria-label="Search links and highlights" placeholder="search links and highlights" autocomplete="off">
+        </label>
+        <div id="link-index">
+          <h3>highlights <span id="count"></span></h3>
+          <div id="marks"></div>
+          <h3>social links <span id="social-count"></span></h3>
+          <div id="social-index"></div>
+          <p id="no-matches" role="status" hidden>no matching links or highlights.</p>
+        </div>
       </aside>
     </div>
   </main>
@@ -69,25 +81,62 @@
   <dialog id="details" aria-labelledby="details-title">
     <form id="details-form">
       <div class="dialog-heading"><h2 id="details-title">edit highlight</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
-      <label><span id="label-name">display text</span><input id="label" required maxlength="1000" autocomplete="off"></label>
-      <fieldset id="appearance">
-        <legend>appearance</legend>
-        <label><input type="radio" name="style" value="highlight"><span>highlight</span></label>
-        <label><input type="radio" name="style" value="underline"><span>underline</span></label>
-        <label><input type="radio" name="style" value="plain"><span>plain</span></label>
-      </fieldset>
-      <label>link <small>optional</small><input id="href" type="text" inputmode="url" placeholder="https://… or /resume" autocomplete="off"></label>
-      <div class="actions">
-        <label class="check"><input id="new-tab" type="checkbox"> open in a new tab</label>
-        <label class="check" id="visibility"><input id="hide" type="checkbox"> hide icon</label>
+      <div class="details-fields">
+        <label><span id="label-name">display text</span><input id="label" required maxlength="1000" autocomplete="off"></label>
+        <fieldset id="appearance">
+          <legend>appearance</legend>
+          <label><input type="radio" name="style" value="highlight"><span>highlight</span></label>
+          <label><input type="radio" name="style" value="underline"><span>underline</span></label>
+          <label><input type="radio" name="style" value="plain"><span>plain</span></label>
+        </fieldset>
+        <label>link <small>optional</small><input id="href" type="text" inputmode="url" placeholder="https://… or /resume" autocomplete="off"></label>
+        <div class="actions">
+          <label class="check"><input id="new-tab" type="checkbox"> open in a new tab</label>
+          <label class="check" id="visibility"><input id="hide" type="checkbox"> hide icon</label>
+        </div>
       </div>
-      <h3>hover preview</h3>
-      <label>title<input id="title" placeholder="optional"></label>
-      <label>description<textarea id="description" rows="2" placeholder="optional"></textarea></label>
-      <label>image URL<input id="image" type="text" inputmode="url" placeholder="https://… or /images/…"></label>
+      <div class="live-preview">
+        <h3>live preview</h3>
+        <div class="preview-surface">
+          <span id="sample"></span>
+          <div id="hover-card">
+            <img id="hover-img" alt="" referrerpolicy="no-referrer" hidden>
+            <div id="hover-copy"><div id="hover-title"></div><div id="hover-desc"></div></div>
+          </div>
+          <p id="hover-empty">add a title, description or image to show a hover preview.</p>
+        </div>
+        <p id="destination"></p>
+      </div>
+      <div class="details-fields">
+        <h3>hover preview</h3>
+        <label>title<input id="title" placeholder="optional"></label>
+        <label>description<textarea id="description" rows="2" placeholder="optional"></textarea></label>
+        <div class="image-field">
+          <label for="image">image URL</label>
+          <input id="image" type="text" inputmode="url" placeholder="https://… or /images/…">
+          <button id="choose-image" type="button">upload image</button>
+          <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+        </div>
+        <p role="status" id="image-status" hidden></p>
+      </div>
       <div class="dialog-actions">
         <button id="remove" type="button" class="danger">remove highlight &amp; link</button>
         <button type="submit" class="primary">apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="upload" aria-labelledby="upload-title">
+    <form id="upload-form">
+      <div class="dialog-heading"><h2 id="upload-title">upload preview image</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
+      <img id="upload-thumb" alt="Selected preview image">
+      <p id="filename"></p>
+      <p>uploading creates a public image link. your homepage stays unchanged until you apply and publish.</p>
+      <label>CMS admin token<input required id="upload-token" type="password" autocomplete="current-password"></label>
+      <p id="upload-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="close">cancel</button>
+        <button id="upload-send" type="submit" class="primary">upload image</button>
       </div>
     </form>
   </dialog>

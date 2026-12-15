@@ -178,7 +178,10 @@
 
   async function load() {
     try {
-      const page = await record(null, true);
+      // The record player shares this request with the page copy.
+      window.JOHO_HOME.liveRecords = window.JOHO_CMS.list(collection);
+      const rows = await window.JOHO_HOME.liveRecords;
+      const page = rows.find(row => row.slug === slug);
       if (page) render(page.data);
     } catch {
       // Keep the complete static homepage if the CMS is offline or malformed.

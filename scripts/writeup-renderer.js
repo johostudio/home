@@ -169,7 +169,8 @@
 
     var jumpLinks = jumpbar.querySelectorAll('.jumpbar-link');
     function updateJumpbar() {
-      var scrollPos = window.scrollY + 120;
+      var inset = parseFloat(getComputedStyle(headings[0]).scrollMarginTop) || 120;
+      var scrollPos = window.scrollY + inset + 1;
       var activeId = '';
       for (var m = 0; m < headings.length; m++) {
         if (headings[m].offsetTop <= scrollPos) {
@@ -192,6 +193,7 @@
         updateJumpbar();
       });
     }, { passive: true });
+    window.addEventListener('resize', updateJumpbar, { passive: true });
     updateJumpbar();
 
     jumpbar.addEventListener('click', function(e) {
@@ -199,7 +201,8 @@
         e.preventDefault();
         var tgt = document.getElementById(e.target.getAttribute('data-target'));
         if (tgt) {
-          tgt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          tgt.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
         }
       }
     });

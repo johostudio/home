@@ -1,4 +1,5 @@
 import { albums } from "./music-albums.js";
+import { playerSlug, validatePlayer } from "./player-library.js";
 
 const player = document.querySelector(".mini-player");
 const record = player.querySelector(".mini-player-record");
@@ -184,7 +185,7 @@ function closePicker() {
   summary.focus({ preventScroll: true });
 }
 
-for (const choice of albums) {
+function albumButton(choice) {
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.album = choice.id;
@@ -196,7 +197,13 @@ for (const choice of albums) {
     if (choice !== album) selectAlbum(choice);
     closePicker();
   });
-  albumList.append(button);
+  return button;
+}
+
+function showLibrary(choices) {
+  albumList.replaceChildren(...choices.map(albumButton));
+  selectAlbum(choices[0]);
+  player.hidden = false;
 }
 
 cover.addEventListener("error", () => { cover.hidden = true; });
@@ -216,5 +223,11 @@ player.addEventListener("keydown", event => {
   if (event.key === "Enter" && event.target.matches("a")) event.stopPropagation();
 });
 
-selectAlbum(album);
-player.hidden = false;
+showLibrary(albums);
+// Keep the built-in player immediate and offline-safe. A late CMS response
+// must never replace what someone is already listening to or browsing.
+window.JOHO_HOME?.liveRecords?.then(rows => {
+  const config = rows.find(row => row.slug === playerSlug)?.data;
+  if (!config || showTrack || picker.open || album !== albums[0] || player.contains(document.activeElement)) return;
+  showLibrary(validatePlayer(config).albums);
+}).catch(() => { /* The bundled albums remain available. */ });

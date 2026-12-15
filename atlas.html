@@ -1044,6 +1044,8 @@
   </main>
 
   <script src="scripts/cloudflare-config.js"></script>
+  <script src="scripts/content-api.js"></script>
+  <script src="scripts/atlas-data.js"></script>
   <script>
     var yearEl = document.getElementById('year');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -1352,36 +1354,9 @@
         return;
       }
 
-      var markerTypes = {
-        lived: { label: 'lived', color: 'rgba(125, 211, 252, 0.68)' },
-        visited: { label: 'visited', color: 'rgba(251, 191, 36, 0.62)' },
-        friends: { label: 'friends+family', color: 'rgba(244, 114, 182, 0.64)' },
-        inspiration: { label: 'inspiration', color: 'rgba(52, 211, 153, 0.62)' },
-        user: { label: 'user-added city', color: 'rgba(192, 132, 252, 0.64)' }
-      };
-
-      var seedCities = [
-        { city: 'Vancouver, BC', type: 'lived', lat: 49.2827, lng: -123.1207, note: 'current home, hope to stay here for a while', photos: [] },
-        { city: 'Nanchang, Jiangxi', type: 'lived', lat: 28.6829, lng: 115.8582, note: 'my birthplace (it was some village lol)', photos: [] },
-        { city: 'Miri, Malaysia', type: 'friends', lat: 4.3973, lng: 113.9945, note: 'mother', photos: [] },
-        { city: 'Singapore, Singapore', type: 'friends', lat: 1.3521, lng: 103.8198, note: 'lots of family + friends, hopefully home no.2', photos: [] },
-        { city: 'Kuala Belait, Brunei', type: 'friends', lat: 4.5747, lng: 114.2277, note: 'father', photos: [] },
-        { city: 'Espoo, Finland', type: 'friends', lat: 60.2055, lng: 24.6559, note: 'cool people + i wanna visit sometime', photos: [] },
-        { city: 'Kuala Lumpur, Malaysia', type: 'friends', lat: 3.1390, lng: 101.6869, note: 'more friends + visit soon maybe?', photos: [] },
-        { city: 'Waterloo, Ontario', type: 'friends', lat: 43.4643, lng: -80.5204, note: 'some smart people here @uwaterloo', photos: [] },
-        { city: 'Kingston, Ontario', type: 'friends', lat: 44.2248, lng: -76.4857, note: 'and some here too @queens', photos: [] },
-        { city: 'Toronto, Ontario', type: 'friends', lat: 43.651070, lng: -79.381054, note: 'and some good friends here as well @tmu @york @uoft', photos: [] },
-        { city: 'Boston, Massachusetts', type: 'friends', lat: 42.3601, lng: -71.0589, note: 'some here too @harvard', photos: [] },
-        { city: 'Los Angeles, California', type: 'friends', lat: 34.0522, lng: -118.2437, note: 'and around here too @uc', photos: [] },
-        { city: 'Manchester, UK', type: 'friends', lat: 53.4808, lng: -2.2426, note: 'and around here too @umanc', photos: [] },
-        { city: 'Juneau, Alaska', type: 'visited', lat: 58.3019, lng: -134.4197, note: 'aug 2025', photos: [] },
-        { city: 'Ketchikan, Alaska', type: 'visited', lat: 55.3429, lng: -131.6084, note: 'aug 2025', photos: [] },
-        { city: 'Victoria, BC', type: 'visited', lat: 48.4284, lng: -123.3656, note: 'aug 2024', photos: [] },
-        { city: 'Ashikaga, Japan', type: 'inspiration', lat: 36.3282, lng: 139.7042, note: 'all about lily chou chou (2001)', photos: ['https://www.filmlinc.org/cdn-cgi/image/width=1600%2Cformat=auto%2Cquality=85/https://wp.filmlinc.org/wp-content/uploads/2016/06/allaboutlily.jpg'] },
-        { city: 'Hong Kong, China', type: 'inspiration', lat: 22.3193, lng: 114.1694, note: 'chungking express (1994), fallen angels (1995)', photos: ['https://film-grab.com/wp-content/uploads/photo-gallery/23%20(244).jpg?bwg=1547204684', 'https://film-grab.com/wp-content/uploads/photo-gallery/58%20(330).jpg?bwg=1547215973'] },
-        { city: 'Suzhou, China', type: 'inspiration', lat: 31.3193, lng: 120.6194, note: 'suzhou river (2000)', photos: ['https://film-grab.com/wp-content/uploads/2024/05/Suzhou-River-61-1536x864.jpg'] },
-        { city: 'New York, USA', type: 'inspiration', lat: 40.7128, lng: -74.0060, note: '@coltkirwan, @cocoxu, @lifeofriza', photos: [] }
-      ];
+      var atlas = window.JOHO_ATLAS;
+      var markerTypes = atlas.types;
+      var seedCities = [];
 
       var initialAtlasCenter = [-123.1207, 49.2827];
 
@@ -1413,26 +1388,37 @@
       var markerById = {};
 
       function entryId(entry) {
-        return entry.city + '|' + entry.lat.toFixed(4) + '|' + entry.lng.toFixed(4);
+        return entry.key || (entry.id ? 'atlas-visitor-' + entry.id : entry.city + '|' + entry.lat.toFixed(4) + '|' + entry.lng.toFixed(4));
       }
 
-      function renderCityPhotos(entry) {
-        var photos = Array.isArray(entry.photos) ? entry.photos.filter(Boolean) : [];
-        if (!photos.length) return '';
-        return '<div class="atlas-city-photos">' + photos.slice(0, 6).map(function (src) {
-          return '<img src="' + src + '" alt="city photo" loading="lazy">';
-        }).join('') + '</div>';
-      }
-
-      function renderStampLine(entry) {
-        if (!entry.stamp) return '';
-        return '<div class="meta" style="margin-top:0.3rem;color:rgba(255,255,255,0.72);">stamp: ' + stampLabel(entry.stamp) + '</div>';
-      }
-
-      function popupHtml(entry) {
+      // Visitor text and photo URLs are data. Never interpret either as HTML.
+      function popupContent(entry) {
         var type = markerTypes[entry.type] || markerTypes.visited;
-        var stamp = entry.stamp ? (' <span style="font-size:0.8em;opacity:0.88;">(' + stampLabel(entry.stamp) + ')</span>') : '';
-        return '<div class="atlas-popup"><h3>' + entry.city + stamp + '</h3><div class="meta" style="color:' + type.color + '">' + type.label + '</div><p>' + entry.note + '</p>' + renderStampLine(entry) + renderCityPhotos(entry) + '</div>';
+        var popup = document.createElement('div');
+        popup.className = 'atlas-popup';
+        var title = document.createElement('h3');
+        title.textContent = entry.city;
+        var meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.style.color = type.color;
+        meta.textContent = type.label + (entry.stamp ? ' · ' + entry.stamp : '');
+        var body = document.createElement('p');
+        body.textContent = entry.note;
+        popup.append(title, meta, body);
+        if (entry.photos.length) {
+          var photos = document.createElement('div');
+          photos.className = 'atlas-city-photos';
+          entry.photos.forEach(function (src) {
+            var photo = document.createElement('img');
+            photo.alt = entry.city;
+            photo.loading = 'lazy';
+            photo.referrerPolicy = 'no-referrer';
+            photo.src = src;
+            photos.append(photo);
+          });
+          popup.append(photos);
+        }
+        return popup;
       }
 
       var seenEntryIds = {};
@@ -1443,7 +1429,7 @@
         var type = markerTypes[entry.type] || markerTypes.visited;
         var marker = new mapboxgl.Marker({ element: markerElement(type.color) })
           .setLngLat([entry.lng, entry.lat])
-          .setPopup(new mapboxgl.Popup({ offset: 12 }).setHTML(popupHtml(entry)))
+          .setPopup(new mapboxgl.Popup({ offset: 12 }).setDOMContent(popupContent(entry)))
           .addTo(map);
         marker.__atlasPoint = entry;
         allMarkers.push(marker);
@@ -1460,8 +1446,6 @@
         li.innerHTML = '<span class="legend-dot" style="background:' + item.color + '"></span>' + item.label;
         legend.appendChild(li);
       });
-
-      seedCities.forEach(addPoint);
 
       var USER_KEY = 'joho-atlas-user-cities-v1';
       var workerBase = (window.CLOUDFLARE_WORKER_URL || '').trim().replace(/\/$/, '');
@@ -1483,45 +1467,13 @@
         localStorage.setItem(USER_KEY, JSON.stringify(userCities.concat(stampEntries)));
       }
 
-      var stampAlias = {
-        '': '',
-        postmark: 'postmark',
-        star: 'star',
-        camera: 'camera',
-        pin: 'pin',
-        wave: 'wave',
-        flower: 'flower',
-        journey: 'journey',
-        '📮': 'postmark',
-        '⭐': 'star',
-        '📸': 'camera',
-        '📍': 'pin',
-        '🌊': 'wave',
-        '🌸': 'flower',
-        '🛤️': 'journey',
-        '🛤': 'journey'
-      };
-
-      function stampLabel(value) {
-        var key = (value || '').trim().toLowerCase();
-        return (stampAlias && stampAlias[key]) || key;
-      }
-
-      function normalizeEntry(entry) {
-        if (!entry || !entry.city) return null;
-        var lat = parseFloat(entry.lat);
-        var lng = parseFloat(entry.lng);
-        if (isNaN(lat) || isNaN(lng)) return null;
-        return {
-          id: entry.id ? String(entry.id) : '',
-          city: String(entry.city),
-          type: entry.type || 'user',
-          lat: lat,
-          lng: lng,
-          note: String(entry.note || ''),
-          stamp: stampLabel(entry.stamp),
-          photos: Array.isArray(entry.photos) ? entry.photos.filter(Boolean) : []
-        };
+      var stampLabel = atlas.stampLabel;
+      function normalizeEntry(raw) {
+        var entry = atlas.point(raw, !useCloudStorage);
+        if (!entry) return null;
+        entry.id = raw.id ? String(raw.id) : '';
+        entry.key = raw.key || '';
+        return entry;
       }
 
       function listHasEntry(list, entry) {
@@ -1565,9 +1517,18 @@
         return entry;
       }
 
-      loadCloudAtlasPoints().then(function (points) {
-        points.forEach(function (entry) {
-          addAtlasEntry(entry, { persist: false });
+      Promise.all([
+        window.JOHO_CMS.list(atlas.collection).catch(function () { return []; }),
+        atlas.visitors().catch(function () { return []; })
+      ]).then(function (sources) {
+        atlas.entries(sources[0], sources[1]).forEach(function (item) {
+          var entry = Object.assign({}, item.point, { key: item.key, id: item.visitorId || '' });
+          if (item.origin === 'visitor' || entry.stamp || entry.type === 'user') {
+            addAtlasEntry(entry, { persist: false });
+          } else {
+            seedCities.push(entry);
+            addPoint(entry);
+          }
         });
         updateJumpList();
       });
@@ -1931,22 +1892,6 @@
           .then(function (response) {
             if (!response.ok) throw new Error('save failed');
             return response.json();
-          });
-      }
-
-      function loadCloudAtlasPoints() {
-        if (!useCloudStorage) return Promise.resolve([]);
-
-        return fetch(workerBase + '/atlas-points')
-          .then(function (response) {
-            if (!response.ok) throw new Error('load failed');
-            return response.json();
-          })
-          .then(function (rows) {
-            return Array.isArray(rows) ? rows : [];
-          })
-          .catch(function () {
-            return [];
           });
       }
 
