@@ -127,6 +127,15 @@ var GALLERY_PROJECTS = [
     description: '\'Instagram Moments\', a cinematic. Made at SparkJam 2026 (in under 30ish hours...).',
     thumb: 'gif/thumbnails/moments.png'
   },
+  {
+    slug: 'a-little-dim-sum',
+    title: 'A Little Dim Sum',
+    category: 'videography',
+    date: '2026-12',
+    description: 'I colour-graded the footage, designed the titles and recorded sound on set for our short documentary at Neptune Palace.',
+    thumb: 'projects/media/a-little-dim-sum/thumb.webp',
+    href: 'projects/a-little-dim-sum'
+  },
 
   {
     slug: 'hobbies',
