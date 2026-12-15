@@ -11,24 +11,22 @@ const caption = picker.querySelector("[data-player-caption]");
 const albumLink = picker.querySelector("[data-album-link]");
 const trackTitle = albumLink.querySelector("[data-track-title]");
 const albumList = picker.querySelector(".mini-player-albums");
+const embed = player.querySelector(".mini-player-embed");
 const status = player.querySelector('[role="status"]');
 const fallback = player.querySelector(".mini-player-fallback");
 
 let album = albums[0];
 let index = 0;
 let showTrack = false;
-let controller;
-let script;
+let preview;
 let timeout;
-let loadedUri;
-let selectedUri = "spotify:album:" + album.id;
 
 function render() {
   const track = album.tracks[index];
   const description = track.title + " — " + (track.artist || album.artist);
   const state = player.dataset.playerState;
   const action = { loading: "Cancel", playing: "Pause", paused: "Play", unavailable: "Retry" }[state];
-  record.title = action + " " + description;
+  record.title = action + " preview of " + description;
   record.setAttribute("aria-label", record.title);
   previous.disabled = next.disabled = album.tracks.length < 2;
   previous.title = "Previous song in " + album.title;
@@ -41,71 +39,95 @@ function render() {
   fallback.hidden = state !== "unavailable";
   status.textContent = state === "unavailable"
     ? "Preview unavailable. Open " + description + " on Spotify."
-    : description + ", " + state;
+    : description + ", preview " + state;
 }
 
 function setState(state) {
   clearTimeout(timeout);
   player.dataset.playerState = state;
   if (state === "loading") {
-    timeout = setTimeout(() => {
-      controller?.pause();
-      setState("unavailable");
-    }, 12000);
+    timeout = setTimeout(unavailable, 12000);
   }
   render();
 }
 
-function onPlayback({ data }) {
-  const state = player.dataset.playerState;
-  if (state === "paused" || state === "unavailable") {
-    // A queued play request may complete after the user has cancelled it.
-    if (!data.isPaused) controller?.pause();
+function discardPreview() {
+  preview = null;
+  embed.replaceChildren();
+}
+
+function unavailable() {
+  discardPreview();
+  setState("unavailable");
+}
+
+function requestMixing(context) {
+  // On supporting devices, ask to mix this page's sound with other apps.
+  try {
+    const session = context.navigator.audioSession;
+    if (session?.type === "auto") session.type = "ambient";
+  } catch {
+    // Audio focus is ultimately controlled by the browser and OS.
+  }
+}
+
+function connectPreview(current, controller) {
+  if (preview !== current) return;
+  // Play was explicitly requested. A lazy widget would wait for the user
+  // to open the album picker before loading.
+  const widget = current.frame.contentDocument.querySelector("iframe");
+  if (widget) widget.loading = "eager";
+
+  controller.addListener("playback_update", ({ data }) => {
+    // Also reflect play/pause from Spotify’s own controls in the picker.
+    if (preview !== current || data.playingURI !== current.uri) return;
+    const state = player.dataset.playerState;
+    if (state === "loading" && (data.isPaused || data.isBuffering)) return;
+    const nextState = data.isPaused ? "paused" : "playing";
+    if (nextState !== state) setState(nextState);
+  });
+  controller.addListener("ready", () => {
+    if (preview !== current || current.controller) return;
+    current.controller = controller;
+    controller.play();
+  });
+}
+
+function loadPreview(current) {
+  if (preview !== current) return;
+  const host = current.frame.contentWindow;
+  const doc = host.document;
+  requestMixing(host);
+  host.onSpotifyIframeApiReady = api => {
+    if (preview !== current) return;
+    const options = { uri: current.uri, width: "100%", height: 152 };
+    api.createController(doc.querySelector("div"), options, instance => connectPreview(current, instance));
+  };
+  const script = doc.createElement("script");
+  script.src = "https://open.spotify.com/embed/iframe-api/v1";
+  script.onerror = () => { if (preview === current) unavailable(); };
+  doc.head.append(script);
+}
+
+function startPreview() {
+  setState("loading");
+  requestMixing(window);
+  if (preview?.controller) {
+    preview.controller.resume();
     return;
   }
-  const playingIndex = album.tracks.findIndex(t => data.playingURI === "spotify:track:" + t.id);
-  // Switching tracks reloads the iframe. Ignore late updates from the old song.
-  if (playingIndex < 0 || (state === "loading" && (data.isPaused || playingIndex !== index))) return;
-  if (playingIndex !== index || state !== "playing" || data.isPaused) {
-    index = playingIndex;
-    setState(data.isPaused ? "paused" : "playing");
-  }
-}
 
-function playSelection() {
-  if (!controller) return;
-  if (loadedUri !== selectedUri) {
-    loadedUri = selectedUri;
-    controller.loadEntity(loadedUri);
-    controller.play();
-  } else {
-    controller.resume();
-  }
-}
-
-// Warm up on intent, so the homepage doesn't load a second embed on every visit.
-function prepareSpotify() {
-  if (script) return;
-  window.onSpotifyIframeApiReady = api => {
-    loadedUri = selectedUri;
-    const target = player.querySelector("[data-spotify-controller]");
-    api.createController(target, { uri: loadedUri, width: 300, height: 152 }, instance => {
-      instance.addListener("playback_update", onPlayback);
-      instance.addListener("ready", () => {
-        if (controller) return;
-        controller = instance;
-        if (player.dataset.playerState === "loading") playSelection();
-      });
-    });
-  };
-  script = document.createElement("script");
-  script.src = "https://open.spotify.com/embed/iframe-api/v1";
-  script.onerror = () => {
-    script.remove();
-    script = null;
-    if (player.dataset.playerState === "loading") setState("unavailable");
-  };
-  document.head.append(script);
+  // Isolate the whole Spotify SDK, including any frames it creates. The
+  // permissions policy limits the widget to previews even without guest storage.
+  const frame = document.createElement("iframe");
+  frame.title = "Spotify preview of " + album.tracks[index].title;
+  frame.setAttribute("credentialless", "");
+  frame.allow = "autoplay; encrypted-media 'none'";
+  frame.srcdoc = '<!doctype html><style>body{margin:0}iframe{display:block;border:0}</style><div></div>';
+  const current = { frame, uri: "spotify:track:" + album.tracks[index].id };
+  preview = current;
+  frame.addEventListener("load", () => loadPreview(current), { once: true });
+  embed.replaceChildren(frame);
 }
 
 function active() {
@@ -113,38 +135,35 @@ function active() {
 }
 
 function pause() {
+  if (player.dataset.playerState === "loading") discardPreview();
+  else preview?.controller?.pause();
   setState("paused");
-  controller?.pause();
 }
 
-function select(uri) {
-  selectedUri = uri;
-  if (active()) {
-    setState("loading");
-    playSelection();
-  } else {
-    setState("paused");
-  }
+function select() {
+  discardPreview();
+  if (active()) startPreview();
+  else setState("paused");
 }
 
 function skip(offset) {
   index = (index + offset + album.tracks.length) % album.tracks.length;
   showTrack = true;
-  select("spotify:track:" + album.tracks[index].id);
+  select();
 }
 
-record.addEventListener("pointerenter", prepareSpotify);
-record.addEventListener("focus", prepareSpotify);
+// Browsing, hovering and keyboard focus must never start a Spotify session.
 record.addEventListener("click", () => {
   if (active()) return pause();
   showTrack = true;
-  setState("loading");
-  prepareSpotify();
-  playSelection();
+  startPreview();
 });
 previous.addEventListener("click", () => skip(-1));
 next.addEventListener("click", () => skip(1));
-window.addEventListener("pagehide", () => { if (active()) pause(); });
+window.addEventListener("pagehide", () => {
+  discardPreview();
+  setState("paused");
+});
 
 // The original gallery paired each photo with an album. Here the covers
 // themselves select albums, leaving the arrows for tracks within an album.
@@ -157,7 +176,7 @@ function selectAlbum(choice) {
   for (const button of albumList.children) {
     button.setAttribute("aria-pressed", String(button.dataset.album === album.id));
   }
-  select("spotify:album:" + album.id);
+  select();
 }
 
 function closePicker() {
@@ -187,7 +206,10 @@ document.addEventListener("pointerdown", event => {
 document.addEventListener("focusin", event => {
   if (picker.open && !picker.contains(event.target)) picker.open = false;
 });
-window.addEventListener("blur", () => { picker.open = false; });
+window.addEventListener("blur", () => {
+  // Focusing the native Spotify controls also blurs the top-level window.
+  if (!embed.contains(document.activeElement)) picker.open = false;
+});
 player.addEventListener("keydown", event => {
   if (event.key === "Escape" && picker.open) closePicker();
   // Keep the site's page transitions from intercepting external links.
