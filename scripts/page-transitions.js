@@ -62,6 +62,14 @@
     // mark ready (opt-in if needed)
     root.classList.add('page-transition-ready');
     playEnter();
+    // Home previews can consume the first tap. Let native Enter activation
+    // and the overlay's click handlers run before deciding to navigate.
+    if (document.getElementById('home-overlay')) {
+      document.addEventListener('click', e => {
+        if (!e.defaultPrevented) onDocumentClick(e);
+      });
+      return;
+    }
     document.addEventListener('click', onDocumentClick, true);
     // ensure keyboard navigation via Enter on focused links works
     document.addEventListener('keydown', (e) => {

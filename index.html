@@ -33,15 +33,20 @@
       pointer-events: none;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
       gap: 0;
-      max-height: 100dvh;
+      max-height: 100vh;
+      max-height: calc(100dvh - min(40dvh, var(--clocks-top, 150px) + 56px));
+      overflow-wrap: anywhere;
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
+
+    /* Bottom-align short bios without pushing the top of a long bio out of reach. */
+    #home-overlay > * { flex: none; }
+    #home-overlay > :first-child { margin-top: auto; }
 
     #home-overlay::-webkit-scrollbar {
       display: none;
@@ -106,14 +111,15 @@
       font-size: 15px;
       color: rgba(0, 0, 0, 0.7);
       line-height: 1.58;
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
+      position: relative;
+      padding-inline-start: 10px;
       letter-spacing: -0.014em;
     }
 
     .home-bio-list li::before {
       content: "›";
+      position: absolute;
+      inset-inline-start: 0;
       color: rgba(0, 0, 0, 0.35);
       font-size: 11px;
     }
@@ -144,6 +150,8 @@
     .home-socials {
       display: flex;
       flex-wrap: wrap;
+      /* Keep hover labels inside the scrolling overlay. */
+      padding-top: 34px;
       gap: 14px;
       align-items: center;
       pointer-events: auto;
@@ -220,6 +228,7 @@
     }
 
     .home-bio-link {
+      max-width: 100%;
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       font-size: 12px;
       font-weight: 500;
@@ -236,6 +245,14 @@
     .home-bio-link:hover,
     .home-bio-link.tap-armed {
       background: rgba(0, 0, 0, 0.13);
+    }
+
+    .home-bio-link.home-plain-link {
+      display: inline;
+      font: inherit;
+      color: inherit;
+      background: none;
+      padding: 0;
     }
 
     .home-tagline-link {
@@ -270,7 +287,8 @@
       display: none;
       position: fixed;
       z-index: 9000;
-      width: 260px;
+      width: min(260px, 100vw - 24px);
+      overflow-wrap: anywhere;
       background: rgba(255, 255, 255, 0.96);
       border: 1px solid rgba(0, 0, 0, 0.1);
       border-radius: 10px;
@@ -494,10 +512,8 @@
 
     @media (max-width: 600px) {
       #home-overlay {
-        top: 0;
         bottom: 0;
         padding: 0 18px calc(env(safe-area-inset-bottom, 0px) + 20px);
-        justify-content: flex-end;
         pointer-events: none;
       }
 
@@ -762,7 +778,9 @@
       document.head.appendChild(s);
     })();
   </script>
-  <script src="scripts/counter.js?v=20260416-1"></script>
+  <script src="scripts/content-api.js"></script>
+  <script src="scripts/home-content.js"></script>
+  <script src="scripts/counter.js?v=20261215-1"></script>
   <script>
     (function () {
       var cablesFrame = document.getElementById('home-cables-frame');
@@ -872,131 +890,135 @@
   </script>
   <script>
     (function () {
+      var overlay = document.getElementById('home-overlay');
+      if (!overlay) return;
+
+      var editorPreview = window.self !== window.top && new URLSearchParams(location.search).has('home-preview');
+      if (editorPreview) {
+        document.documentElement.setAttribute('data-home-preview', '');
+        // Keep the preview in the editor while still letting its controls respond.
+        function preventNavigation(event) {
+          if (event.target.closest('a')) event.preventDefault();
+        }
+        document.addEventListener('click', preventNavigation, true);
+        document.addEventListener('auxclick', preventNavigation, true);
+      }
+
       var preview = document.getElementById('link-preview');
       var previewImg = document.getElementById('preview-img');
       var previewTitle = document.getElementById('preview-title');
       var previewDesc = document.getElementById('preview-desc');
       var hideTimer = null;
       var previewMoveRaf = 0;
-      var previewTargetX = 0;
-      var previewTargetY = 0;
+      var armedLink = null;
+      var coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)');
 
-      function queuePreviewMove(x, y) {
-        previewTargetX = x;
-        previewTargetY = y;
-        if (previewMoveRaf) return;
-        previewMoveRaf = requestAnimationFrame(function () {
-          previewMoveRaf = 0;
-          var ry = previewTargetY + 24;
-          if (ry + 160 > window.innerHeight) ry = previewTargetY - 160;
-          var rx = Math.min(previewTargetX + 16, window.innerWidth - 276);
-          preview.style.left = rx + 'px';
-          preview.style.top = ry + 'px';
-        });
+      function hasPreview(link) {
+        return link && (link.dataset.previewTitle || link.dataset.previewDesc || link.dataset.previewImg);
       }
 
-      function showPreview(link, clientX, clientY) {
-        var title = link.getAttribute('data-preview-title') || '';
-        var desc = link.getAttribute('data-preview-desc') || '';
-        var img = link.getAttribute('data-preview-img') || '';
+      function positionPreview(x, y) {
+        var height = preview.offsetHeight;
+        var top = y + 24;
+        if (top + height > innerHeight - 8) top = y - height - 12;
+        preview.style.top = Math.max(8, top) + 'px';
+        preview.style.left = Math.max(8, Math.min(x + 16, innerWidth - preview.offsetWidth - 12)) + 'px';
+      }
 
-        if (!title && !desc) return;
-
-        previewTitle.textContent = title;
-        previewDesc.textContent = desc;
-
-        if (img) {
-          previewImg.src = img;
-          previewImg.style.display = 'block';
-        } else {
-          previewImg.style.display = 'none';
+      function showPreview(link, x, y) {
+        if (!hasPreview(link)) return;
+        if (x == null) {
+          var rect = link.getBoundingClientRect();
+          x = rect.left + rect.width / 2;
+          y = rect.top + rect.height / 2;
         }
-
-        var rx = Math.min(clientX + 16, window.innerWidth - 276);
-        var ry = clientY + 24;
-        if (ry + 160 > window.innerHeight) ry = clientY - 160;
-
-        preview.style.left = rx + 'px';
-        preview.style.top = ry + 'px';
-        preview.style.display = 'block';
+        var img = link.dataset.previewImg;
+        previewTitle.textContent = link.dataset.previewTitle || '';
+        previewDesc.textContent = link.dataset.previewDesc || '';
+        if (img) previewImg.src = img;
+        previewImg.style.display = img ? 'block' : 'none';
+        previewTitle.parentElement.hidden = !previewTitle.textContent && !previewDesc.textContent;
         clearTimeout(hideTimer);
-        requestAnimationFrame(function () {
-          preview.classList.add('visible');
-        });
+        preview.style.display = 'block';
+        positionPreview(x, y);
+        preview.classList.add('visible');
       }
 
       function hidePreview() {
-        if (previewMoveRaf) {
-          cancelAnimationFrame(previewMoveRaf);
-          previewMoveRaf = 0;
-        }
+        cancelAnimationFrame(previewMoveRaf);
+        previewMoveRaf = 0;
+        clearTimeout(hideTimer);
         preview.classList.remove('visible');
         hideTimer = setTimeout(function () {
           preview.style.display = 'none';
         }, 200);
       }
 
-      document.querySelectorAll('.home-bio-link').forEach(function (link) {
-        link.addEventListener('mouseenter', function (e) {
-          showPreview(link, e.clientX, e.clientY);
-        });
-        link.addEventListener('mousemove', function (e) {
-          queuePreviewMove(e.clientX, e.clientY);
-        });
-        link.addEventListener('mouseleave', hidePreview);
-        link.addEventListener('focus', function (e) {
-          var rect = link.getBoundingClientRect();
-          showPreview(link, rect.left + (rect.width / 2), rect.top);
-        });
-        link.addEventListener('blur', hidePreview);
-      });
-
-      var isCoarsePointer = window.matchMedia && (
-        window.matchMedia('(hover: none)').matches ||
-        window.matchMedia('(pointer: coarse)').matches
-      );
-
-      if (!isCoarsePointer) return;
-
-      var armedLink = null;
-
       function clearTapArmed() {
-        if (armedLink) {
-          armedLink.classList.remove('tap-armed');
-          armedLink = null;
-        }
+        if (armedLink) armedLink.classList.remove('tap-armed');
+        armedLink = null;
         hidePreview();
       }
 
-      document.querySelectorAll('.home-bio-link').forEach(function (link) {
-        link.addEventListener('click', function (event) {
-          var hasPreview = !!(link.getAttribute('data-preview-title') || link.getAttribute('data-preview-desc'));
-          if (!hasPreview) return;
-
-          if (armedLink === link) {
-            clearTapArmed();
-            return;
-          }
-
-          event.preventDefault();
-          clearTapArmed();
-          armedLink = link;
-          link.classList.add('tap-armed');
-
-          var rect = link.getBoundingClientRect();
-          showPreview(link, rect.left + (rect.width / 2), rect.top + (rect.height / 2));
+      // Delegate so a CMS refresh can replace every line and social icon.
+      overlay.addEventListener('mouseover', function (event) {
+        var link = event.target.closest('.home-bio-link');
+        if (link && !link.contains(event.relatedTarget)) showPreview(link, event.clientX, event.clientY);
+      });
+      overlay.addEventListener('mousemove', function (event) {
+        if (previewMoveRaf || !hasPreview(event.target.closest('.home-bio-link'))) return;
+        previewMoveRaf = requestAnimationFrame(function () {
+          previewMoveRaf = 0;
+          positionPreview(event.clientX, event.clientY);
         });
+      });
+      overlay.addEventListener('mouseout', function (event) {
+        var link = event.target.closest('.home-bio-link');
+        if (link && link !== armedLink && !link.contains(event.relatedTarget)) hidePreview();
+      });
+      overlay.addEventListener('focusin', function (event) {
+        showPreview(event.target.closest('.home-bio-link'));
+      });
+      overlay.addEventListener('focusout', clearTapArmed);
+      overlay.addEventListener('click', function (event) {
+        var link = event.target.closest('.home-bio-link');
+        // Keyboard and assistive technology activations should follow a link immediately.
+        if (event.detail === 0 || !(coarsePointer.matches || event.pointerType === 'touch') || !hasPreview(link)) return;
+        if (armedLink === link) {
+          clearTapArmed();
+          return;
+        }
+        event.preventDefault();
+        clearTapArmed();
+        armedLink = link;
+        link.classList.add('tap-armed');
+        showPreview(link);
       });
 
       document.addEventListener('click', function (event) {
-        if (!armedLink) return;
-        var tappedLink = event.target && event.target.closest ? event.target.closest('.home-bio-link') : null;
-        if (tappedLink === armedLink) return;
-        clearTapArmed();
+        if (armedLink && !armedLink.contains(event.target)) clearTapArmed();
       });
-
-      window.addEventListener('scroll', clearTapArmed, { passive: true });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') clearTapArmed();
+      });
+      overlay.addEventListener('scroll', clearTapArmed, { passive: true });
       window.addEventListener('resize', clearTapArmed, { passive: true });
+
+      function prepareHighlights() {
+        clearTapArmed();
+        overlay.querySelectorAll('.home-bio-link').forEach(function (link) {
+          // The editor reuses the social anchors when preview fields change.
+          if (!link.hasAttribute('href') && hasPreview(link)) link.tabIndex = 0;
+          else link.removeAttribute('tabindex');
+          var description = [link.dataset.previewTitle, link.dataset.previewDesc].filter(Boolean).join(' — ');
+          if (description) link.setAttribute('aria-description', description);
+          else link.removeAttribute('aria-description');
+        });
+      }
+      document.addEventListener('joho:home-rendered', prepareHighlights);
+      prepareHighlights();
+      if (editorPreview) window.parent.postMessage('joho:home-preview-ready', location.origin);
+      else if (window.JOHO_HOME) window.JOHO_HOME.load();
     })();
   </script>
 </body>

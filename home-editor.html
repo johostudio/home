@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>homepage · content studio</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles/home-editor.css">
+  <script defer src="scripts/cloudflare-config.js"></script>
+  <script defer src="scripts/content-api.js"></script>
+  <script defer src="scripts/home-content.js"></script>
+  <script defer src="scripts/home-editor.js"></script>
+</head>
+<body>
+  <nav>
+    <a href="/studio-admin">← content studio</a>
+    <a href="/" target="_blank" rel="noopener">view live ↗</a>
+  </nav>
+  <main>
+    <header>
+      <div><h1>homepage</h1><p id="status" role="status">loading your homepage…</p></div>
+      <div class="actions">
+        <button id="preview" disabled>preview</button>
+        <button class="primary" id="publish" disabled>publish changes</button>
+      </div>
+    </header>
+
+    <div id="draft" hidden>
+      <span id="draft-message"></span>
+      <button id="restore">restore draft</button><button id="discard">discard</button>
+    </div>
+    <div class="workspace" hidden>
+      <section class="editor" aria-label="Homepage content">
+        <div class="toolbar">
+          <div class="actions">
+            <button id="undo" title="Undo" aria-label="Undo" disabled>↶</button>
+            <button id="redo" title="Redo" aria-label="Redo" disabled>↷</button>
+          </div>
+          <span>select words, then highlight</span>
+          <button id="highlight" title="Highlight or link selection (⌘ / Ctrl + K)">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 15 4-4 3 3-3 3H2zm4-4 9-9 3 3-9 9M1 18h17"/></svg>
+            highlight
+          </button>
+        </div>
+        <div class="paper">
+          <div class="section-title">social links</div>
+          <div id="socials"></div>
+          <div class="section-title">intro</div>
+          <div id="tagline"></div>
+          <div class="section-title">bio</div>
+          <div id="bio"></div>
+          <button id="add">+ add line</button>
+          <div class="section-title">footer</div>
+          <div id="credit"></div>
+        </div>
+      </section>
+      <aside>
+        <h2>links &amp; highlights <span id="count"></span></h2>
+        <p>type directly on the page. click a highlight or social icon to edit its link and hover preview.</p>
+        <div id="marks"></div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="details" aria-labelledby="details-title">
+    <form id="details-form">
+      <div class="dialog-heading"><h2 id="details-title">edit highlight</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
+      <label><span id="label-name">display text</span><input id="label" required maxlength="1000" autocomplete="off"></label>
+      <fieldset id="appearance">
+        <legend>appearance</legend>
+        <label><input type="radio" name="style" value="highlight"><span>highlight</span></label>
+        <label><input type="radio" name="style" value="underline"><span>underline</span></label>
+        <label><input type="radio" name="style" value="plain"><span>plain</span></label>
+      </fieldset>
+      <label>link <small>optional</small><input id="href" type="text" inputmode="url" placeholder="https://… or /resume" autocomplete="off"></label>
+      <div class="actions">
+        <label class="check"><input id="new-tab" type="checkbox"> open in a new tab</label>
+        <label class="check" id="visibility"><input id="hide" type="checkbox"> hide icon</label>
+      </div>
+      <h3>hover preview</h3>
+      <label>title<input id="title" placeholder="optional"></label>
+      <label>description<textarea id="description" rows="2" placeholder="optional"></textarea></label>
+      <label>image URL<input id="image" type="text" inputmode="url" placeholder="https://… or /images/…"></label>
+      <div class="dialog-actions">
+        <button id="remove" type="button" class="danger">remove highlight &amp; link</button>
+        <button type="submit" class="primary">apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="viewer" aria-label="Homepage preview">
+    <div class="dialog-heading">
+      <h2>preview</h2>
+      <div class="actions">
+        <button id="phone" aria-pressed="false">mobile</button>
+        <button class="close">done</button>
+      </div>
+    </div>
+    <iframe title="Your unpublished homepage"></iframe>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="publish-title">
+    <form id="publish-form">
+      <div class="dialog-heading"><h2 id="publish-title">publish homepage</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
+      <p>your changes will appear on joho.studio as soon as visitors reload the homepage.</p>
+      <label>CMS admin token<input required id="admin-token" type="password" autocomplete="current-password"></label>
+      <p class="error" id="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="close">cancel</button>
+        <button type="submit" class="primary">publish to joho.studio</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

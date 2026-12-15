@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.hasAttribute('data-home-preview')) return;
     const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const workerBase = String(window.CLOUDFLARE_WORKER_URL || '').trim().replace(/\/$/, '');
 

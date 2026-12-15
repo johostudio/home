@@ -89,6 +89,15 @@
       background: #1a1d22;
     }
 
+    .cms-home-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1 / -1;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
     .cms-sidebar-footer {
       margin-top: auto;
       display: grid;
@@ -283,6 +292,7 @@
     <aside class="cms-sidebar">
       <a class="cms-brand" href="index.html">johostudio<small>content studio</small></a>
       <nav class="cms-tabs" aria-label="CMS collections">
+        <a class="cms-tab cms-home-link" href="/home-editor">homepage <span aria-hidden="true">→</span></a>
         <button class="cms-tab active" type="button" data-collection="autumn">autumn</button>
         <button class="cms-tab" type="button" data-collection="projects">projects</button>
         <button class="cms-tab" type="button" data-collection="bookshelf">bookshelf</button>
@@ -417,6 +427,7 @@
       };
 
       var state = { collection: 'autumn', items: [], editingId: '' };
+      var collectionVersion = 0;
       var tokenInput = document.getElementById('admin-token');
       var listEl = document.getElementById('entry-list');
       var countEl = document.getElementById('entry-count');
@@ -438,6 +449,11 @@
 
       function slugify(value) {
         return String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+
+      function isHomepage(collection, slug) {
+        // Match the Worker's slug normalization before its upsert by collection and slug.
+        return collection === 'resume' && slugify(slug.trim().slice(0, 120)) === 'homepage';
       }
 
       function escapeHtml(value) {
@@ -630,6 +646,8 @@
       }
 
       async function loadCollection() {
+        var version = ++collectionVersion;
+        var collection = state.collection;
         if (!token()) {
           state.items = [];
           renderList();
@@ -639,10 +657,13 @@
         setStatus('loading...');
         try {
           try { window.sessionStorage.setItem(TOKEN_KEY, token()); } catch (_e) { }
-          state.items = await window.JOHO_CMS.list(state.collection, { drafts: true, token: token(), cache: false });
+          var items = await window.JOHO_CMS.list(collection, { drafts: true, token: token(), cache: false });
+          if (version !== collectionVersion) return;
+          state.items = items.filter(function (item) { return !isHomepage(collection, item.slug); });
           resetEditor(null);
           setStatus('connected.', 'success');
         } catch (error) {
+          if (version !== collectionVersion) return;
           state.items = [];
           renderList();
           setStatus(error.message, 'error');
@@ -675,8 +696,14 @@
 
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        var version = collectionVersion;
         if (!token()) {
           setStatus('enter the admin token first.', 'error');
+          return;
+        }
+        if (isHomepage(state.collection, slugInput.value)) {
+          setStatus('the homepage slug is reserved. use the homepage editor or choose another slug.', 'error');
+          slugInput.focus();
           return;
         }
         setStatus('saving...');
@@ -684,6 +711,7 @@
           if (state.collection === 'music') {
             var musicData = formData();
             if (musicData.link && !musicData.cover) await fetchMusicMetadata();
+            if (version !== collectionVersion) return;
           }
           var saved = await window.JOHO_CMS.save(state.collection, {
             id: state.editingId || undefined,
@@ -692,6 +720,7 @@
             published: document.getElementById('entry-published').checked,
             data: formData()
           }, token());
+          if (version !== collectionVersion) return;
           var found = state.items.findIndex(function (item) { return item.id === saved.id; });
           if (found === -1) state.items.push(saved);
           else state.items[found] = saved;
@@ -699,6 +728,7 @@
           resetEditor(saved);
           setStatus('saved and published.', 'success');
         } catch (error) {
+          if (version !== collectionVersion) return;
           setStatus(error.message, 'error');
         }
       });
