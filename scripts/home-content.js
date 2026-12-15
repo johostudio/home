@@ -7,6 +7,15 @@
   const slug = 'homepage';
   const styles = ['highlight', 'underline', 'plain'];
 
+  // The static markup and the editor can serialize link fields in different
+  // orders. Compare their values without changing the order of lines or words.
+  function fingerprint(data) {
+    return JSON.stringify(data, (_, value) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+    });
+  }
+
   function validUrl(value, image = false) {
     if (!value) return true;
     if (typeof value !== 'string' || /[\x00-\x1f\\]/.test(value) || value.startsWith('//')) return false;
@@ -161,7 +170,7 @@
       id: existing?.id, slug, data, published: true, sortOrder: 1
     }, token);
     if (saved?.slug !== slug || !saved.published || !saved.updatedAt ||
-        JSON.stringify(saved.data) !== JSON.stringify(data)) {
+        fingerprint(saved.data) !== fingerprint(data)) {
       throw new Error('The CMS did not confirm this version. Download your draft before trying again.');
     }
     return saved;
@@ -176,5 +185,5 @@
     }
   }
 
-  window.JOHO_HOME = { check, validUrl, readDefaults, record, render, load, save };
+  window.JOHO_HOME = { check, validUrl, fingerprint, readDefaults, record, render, load, save };
 })();

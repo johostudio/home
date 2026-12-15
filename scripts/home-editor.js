@@ -27,8 +27,7 @@
   }
 
   function updateDraft() {
-    const json = JSON.stringify(data);
-    const changed = json !== published;
+    const changed = home.fingerprint(data) !== published;
     $('undo').disabled = !past.length;
     $('redo').disabled = !future.length;
     $('publish').disabled = !changed;
@@ -65,7 +64,7 @@
       if (file.size > 1000000) throw new Error('choose a homepage JSON file under 1 MB.');
       const doc = home.check(JSON.parse(await file.text()));
       if (doc.socials.length !== icons.length) throw new Error('this file has a different set of social icons.');
-      if (JSON.stringify(data) !== published && !window.confirm('Replace your current edits with this file? You can undo this.')) return;
+      if (home.fingerprint(data) !== published && !window.confirm('Replace your current edits with this file? You can undo this.')) return;
       change(() => { data = doc; });
     } catch (error) {
       status('could not import draft. ' + error.message, true);
@@ -429,7 +428,7 @@
     try {
       const saved = await home.save(data, token, revision);
       revision = saved.updatedAt;
-      published = JSON.stringify(data);
+      published = home.fingerprint(data);
       try { sessionStorage.setItem(tokenKey, token); } catch {}
       updateDraft();
       $('confirm').close();
@@ -464,7 +463,7 @@
     icons = Array.from(doc.querySelectorAll('.social-icon-link svg'));
     data = record ? home.check(record.data) : home.readDefaults(doc);
     revision = record?.updatedAt || 0;
-    published = JSON.stringify(data);
+    published = home.fingerprint(data);
     draw();
     $('download').disabled = false;
     document.querySelector('.workspace').hidden = false;
@@ -475,7 +474,7 @@
       $('draft').hidden = true;
       status('up to date with the live site');
     }
-    if (!pendingDraft || JSON.stringify(pendingDraft.data) === published) return startEditing();
+    if (!pendingDraft || home.fingerprint(pendingDraft.data) === published) return startEditing();
     // Don't let even a single keystroke on a newly opened tab erase recovery data.
     document.querySelector('.workspace').inert = true;
     status('unpublished draft found · download a copy or restore it to keep editing');
