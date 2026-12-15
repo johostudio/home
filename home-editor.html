@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="styles/home-editor.css">
   <script defer src="scripts/cloudflare-config.js"></script>
   <script defer src="scripts/content-api.js"></script>
-  <script defer src="scripts/home-content.js"></script>
-  <script defer src="scripts/home-editor.js"></script>
+  <script defer src="scripts/home-content.js?v=2"></script>
+  <script defer src="scripts/home-editor.js?v=2"></script>
 </head>
 <body>
   <nav>
@@ -20,7 +20,10 @@
   <main>
     <header>
       <div><h1>homepage</h1><p id="status" role="status">loading your homepage…</p></div>
-      <div class="actions">
+      <div class="actions" style="flex-wrap:wrap">
+        <button id="import" disabled>import draft</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button id="download" disabled>download draft</button>
         <button id="preview" disabled>preview</button>
         <button class="primary" id="publish" disabled>publish changes</button>
       </div>
@@ -106,6 +109,10 @@
       <p>your changes will appear on joho.studio as soon as visitors reload the homepage.</p>
       <label>CMS admin token<input required id="admin-token" type="password" autocomplete="current-password"></label>
       <p class="error" id="error" role="alert"></p>
+      <div id="backup" hidden>
+        <button id="backup-download" type="button">download draft</button>
+        <p>save your text, highlights and links as a file. you can import it here later.</p>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="close">cancel</button>
         <button type="submit" class="primary">publish to joho.studio</button>

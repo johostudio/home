@@ -9,6 +9,7 @@
   const marks = new WeakMap();
   let data, published, revision, icons, selection, editing, lastInput, lastTime;
   let saving = false;
+  let pendingDraft;
 
   function status(text, error = false) {
     $('status').textContent = text;
@@ -40,6 +41,36 @@
       status('local storage unavailable · keep this page open until you publish', true);
     }
   }
+
+  // Export the editor document only. No passwords, account data or browser
+  // storage are included. This works even if the CMS cannot be reached.
+  function downloadDraft() {
+    const json = JSON.stringify(pendingDraft?.data || data, null, 2);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    link.download = 'joho-home-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+
+  $('download').onclick = $('backup-download').onclick = downloadDraft;
+  $('import').onclick = () => $('file').click();
+  $('file').onchange = async event => {
+    const [file] = event.target.files;
+    if (!file) return;
+    event.target.value = '';
+    try {
+      if (file.size > 1000000) throw new Error('choose a homepage JSON file under 1 MB.');
+      const doc = home.check(JSON.parse(await file.text()));
+      if (doc.socials.length !== icons.length) throw new Error('this file has a different set of social icons.');
+      if (JSON.stringify(data) !== published && !window.confirm('Replace your current edits with this file? You can undo this.')) return;
+      change(() => { data = doc; });
+    } catch (error) {
+      status('could not import draft. ' + error.message, true);
+    }
+  };
 
   // Group continuous typing, while keeping formatting and row moves undoable.
   function change(fn, input = null) {
@@ -381,6 +412,7 @@
 
   $('publish').addEventListener('click', () => {
     $('error').textContent = '';
+    $('backup').hidden = true;
     try { $('admin-token').value = sessionStorage.getItem(tokenKey) || ''; } catch {}
     $('confirm').showModal();
     $('admin-token').focus();
@@ -403,7 +435,13 @@
       $('confirm').close();
       status('published to joho.studio');
     } catch (error) {
-      $('error').textContent = error.message;
+      $('backup').hidden = false;
+      if (error.message === 'admin token required') {
+        $('error').textContent = 'the CMS rejected this token. your edits are still here. check the CMS_ADMIN_TOKEN secret on the live joho-studio-api Worker and try again.';
+        try { sessionStorage.removeItem(tokenKey); } catch {}
+      } else {
+        $('error').textContent = error.message;
+      }
     } finally {
       saving = false;
       submit.textContent = 'publish to joho.studio';
@@ -412,6 +450,14 @@
   });
 
   async function init() {
+    // A saved draft is recoverable even while live content is loading or offline.
+    try {
+      const local = JSON.parse(localStorage.getItem(draftKey));
+      if (local?.data?.version === 1) {
+        pendingDraft = local;
+        $('download').disabled = false;
+      }
+    } catch {}
     const [response, record] = await Promise.all([fetch('/'), home.record()]);
     if (!response.ok) throw new Error('Could not load the homepage.');
     const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -420,23 +466,35 @@
     revision = record?.updatedAt || 0;
     published = JSON.stringify(data);
     draw();
-    $('preview').disabled = false;
+    $('download').disabled = false;
     document.querySelector('.workspace').hidden = false;
-    status('up to date with the live site');
-    try {
-      const draft = JSON.parse(localStorage.getItem(draftKey));
-      if (!draft || JSON.stringify(draft.data) === published) return;
-      home.check(draft.data);
-      $('draft-message').textContent = draft.revision === revision
-        ? 'you have an unpublished draft on this device.'
-        : 'the live page has changed since your last local draft. review before publishing.';
-      $('draft').hidden = false;
-      $('restore').onclick = () => change(() => { data = draft.data; });
-      $('discard').onclick = () => {
-        localStorage.removeItem(draftKey);
-        $('draft').hidden = true;
-      };
-    } catch {}
+    function startEditing() {
+      pendingDraft = null;
+      document.querySelector('.workspace').inert = false;
+      $('preview').disabled = $('import').disabled = false;
+      $('draft').hidden = true;
+      status('up to date with the live site');
+    }
+    if (!pendingDraft || JSON.stringify(pendingDraft.data) === published) return startEditing();
+    // Don't let even a single keystroke on a newly opened tab erase recovery data.
+    document.querySelector('.workspace').inert = true;
+    status('unpublished draft found · download a copy or restore it to keep editing');
+    $('draft-message').textContent = pendingDraft.revision === revision
+      ? 'you have an unpublished draft on this device.'
+      : 'the live page has changed since your last local draft. review before publishing.';
+    $('draft').hidden = false;
+    $('restore').onclick = () => {
+      try {
+        const restored = home.check(pendingDraft.data);
+        startEditing();
+        change(() => { data = restored; });
+      } catch (error) { status(error.message + ' download your draft for recovery.', true); }
+    };
+    $('discard').onclick = () => {
+      if (!window.confirm('Discard your unpublished draft on this device?')) return;
+      localStorage.removeItem(draftKey);
+      startEditing();
+    };
   }
 
   init().catch(error => status('could not load your page. ' + error.message + ' refresh to retry.', true));

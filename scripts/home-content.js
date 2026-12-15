@@ -21,7 +21,7 @@
 
   function check(data) {
     function checkLink(item) {
-      for (const key of ['href', 'title', 'description', 'image', 'label']) {
+      for (const key of ['href', 'title', 'description', 'image', 'label', 'aria']) {
         if (item[key] != null && typeof item[key] !== 'string') throw new Error('Invalid link details.');
       }
       if (!validUrl(item.href) || !validUrl(item.image, true)) throw new Error('Check the link or image URL.');
@@ -157,9 +157,14 @@
     if ((existing?.updatedAt || 0) !== revision) {
       throw new Error('The published page changed. Reload and review it before publishing.');
     }
-    return window.JOHO_CMS.save(collection, {
+    const saved = await window.JOHO_CMS.save(collection, {
       id: existing?.id, slug, data, published: true, sortOrder: 1
     }, token);
+    if (saved?.slug !== slug || !saved.published || !saved.updatedAt ||
+        JSON.stringify(saved.data) !== JSON.stringify(data)) {
+      throw new Error('The CMS did not confirm this version. Download your draft before trying again.');
+    }
+    return saved;
   }
 
   async function load() {
