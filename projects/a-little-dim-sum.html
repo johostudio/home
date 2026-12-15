@@ -5,160 +5,132 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A Little Dim Sum — Johnny Ho</title>
   <meta name="description" content="Inside the dim sum kitchen at Neptune Palace in Surrey, BC. A short documentary and a look at Johnny Ho’s colour grade, title design, location sound and work on the edit.">
-  <meta name="theme-color" content="#211913">
+  <meta name="theme-color" content="#071021">
   <link rel="canonical" href="https://joho.studio/projects/a-little-dim-sum">
   <meta property="og:title" content="A Little Dim Sum — Johnny Ho">
   <meta property="og:description" content="A short documentary about the hands behind har gow and egg tarts, and how I helped bring their work to the screen.">
   <meta property="og:url" content="https://joho.studio/projects/a-little-dim-sum">
-  <meta property="og:image" content="https://joho.studio/projects/media/a-little-dim-sum/title-dumplings.webp">
-  <meta property="og:image:alt" content="A Little Dim Sum in red and yellow type over a steamer of har gow.">
+  <meta property="og:image" content="https://joho.studio/projects/media/a-little-dim-sum/steam.webp">
+  <meta property="og:image:alt" content="Steam rising from bamboo baskets in the kitchen at Neptune Palace.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../favicon.ico">
-  <link rel="preload" href="media/a-little-dim-sum/fonts/regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="media/a-little-dim-sum/fonts/italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../styles/tailwind-prod.css">
+  <link rel="stylesheet" href="../styles/dot-grid.css">
+  <link rel="stylesheet" href="../styles/clocks.css">
+  <link rel="stylesheet" href="../styles/writeup.css">
   <link rel="stylesheet" href="../styles/a-little-dim-sum.css">
   <script src="../scripts/a-little-dim-sum.js" defer></script>
 </head>
-<body id="top">
+<body id="top" class="min-h-screen bg-[#071021] text-[#e6eef6]" data-nav="gallery">
+  <div class="dot-grid-wrapper" aria-hidden="true"></div>
+  <script src="../scripts/site-header.js"></script>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.8a1.6 1.6 0 0 1 2.4-1.4l12 7.2a1.6 1.6 0 0 1 0 2.8l-12 7.2A1.6 1.6 0 0 1 6 19.2z"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></symbol>
-    <symbol id="signature" viewBox="0 0 69 44">
-      <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8 16C16 11 35 4 32 9 28 17 19 35 8 39-1 42 0 31 20 27L49 20M31 30C30 26 43 7 45 7 47 7 34 30 33 33M43 23C52 17 59 11 62 6 66-2 57 4 53 12 48 21 42 33 46 34 49 36 59 28 66 22"/>
-      </g>
-    </symbol>
   </svg>
-  <a class="skip" href="#overview">Skip to project details</a>
-  <main>
-    <section class="hero" aria-labelledby="film-title">
+  <a class="skip" href="#story">Skip to project details</a>
+
+  <main class="writeup-main relative z-10">
+    <a href="../gallery" class="writeup-back">← back to gallery</a>
+    <header class="writeup-header">
+      <h1>A Little Dim Sum</h1>
+      <div class="writeup-meta">
+        <span class="writeup-date">Dec 2026</span>
+        <span class="writeup-tag">Videography</span>
+      </div>
+    </header>
+
+    <figure class="writeup-cover hero" data-no-lightbox>
       <div class="hero-art" aria-hidden="true">
-        <img class="scene current" src="media/a-little-dim-sum/basket.webp" width="1389" height="776" fetchpriority="high" alt="">
+        <img class="scene current" src="media/a-little-dim-sum/steam.webp" width="1381" height="776" fetchpriority="high" alt="">
         <img class="scene" src="media/a-little-dim-sum/custard.webp" width="1387" height="780" fetchpriority="low" alt="">
-        <img class="scene" src="media/a-little-dim-sum/steam.webp" width="1381" height="776" fetchpriority="low" alt="">
+        <img class="scene" src="media/a-little-dim-sum/basket.webp" width="1389" height="776" fetchpriority="low" alt="">
       </div>
-      <header class="mast">
-        <a class="brand" href="../" aria-label="Johnny Ho, home"><svg aria-hidden="true"><use href="#signature"/></svg>Johnny Ho</a>
-        <nav aria-label="Portfolio">
-          <a href="../gallery" data-projects>Projects</a>
-          <a href="../about">About</a>
-          <a href="mailto:contact@joho.studio">Contact <svg class="ne" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </nav>
-      </header>
-      <div class="hero-copy">
-        <div class="eyebrow opening"><span class="rec"></span> Short documentary <i></i> 2026</div>
-        <h1 id="film-title">
-          <span class="line"><span>A Little <span class="seal" lang="zh-Hant" aria-hidden="true">點心</span></span></span>
-          <span class="line"><em>Dim Sum.</em></span>
-        </h1>
-        <a class="watch" href="https://youtu.be/sFU2JMeAwDk" data-watch="0" aria-label="Watch film, A Little Dim Sum, 5 minutes and 37 seconds">
-          <span class="disc"><svg aria-hidden="true"><use href="#play"/></svg></span>
-          <span>Watch film</span><span class="runtime">05:37</span>
-        </a>
-      </div>
-      <div class="hero-foot">
-        <a href="#overview" class="explore"><svg class="down" aria-hidden="true"><use href="#arrow"/></svg> Project overview</a>
-        <div class="scene-switch js-only" role="group" aria-label="Production stills">
-          <span class="sr" aria-live="polite" id="scene-caption">Still 1 of 3. Har gow in a bamboo steamer.</span>
-          <span class="counter" aria-hidden="true"><span id="count">01</span><span class="meter"></span>03</span>
-          <button type="button" class="round prev" aria-label="Previous still"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
-          <button type="button" class="round next" aria-label="Next still"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
-        </div>
-      </div>
-    </section>
-    <div id="overview" class="page">
-      <dl class="facts">
-        <div><dt>My role</dt><dd>Colourist, title designer<br>and sound recordist</dd></div>
-        <div><dt>Tools</dt><dd>DaVinci Resolve Studio<br>VEGAS Pro</dd></div>
-        <div><dt>Timeline</dt><dd>October – December 2026</dd></div>
-        <div><dt>Context</dt><dd>SFU School of Interactive Arts<br>&amp; Technology, IAT 344</dd></div>
-      </dl>
-    </div>
-    <nav class="chapters" aria-label="Case study sections">
-      <div class="page">
-        <a class="mini-watch" aria-label="Watch A Little Dim Sum" href="https://youtu.be/sFU2JMeAwDk" data-watch="0"><svg aria-hidden="true"><use href="#play"/></svg><span>A Little Dim Sum</span></a>
-        <div class="sections">
-          <a href="#story" aria-current="location">Overview</a>
-          <a href="#process">Process</a>
-          <a href="#colour">Colour</a>
-          <a href="#titles">Titles</a>
-          <a href="#reflection">Reflection</a>
-        </div>
-      </div>
-      <div class="reading" aria-hidden="true"></div>
+      <a class="watch" href="https://youtu.be/sFU2JMeAwDk" aria-label="Watch A Little Dim Sum, 5 minutes and 37 seconds">
+        <svg aria-hidden="true"><use href="#play"/></svg>watch film <span>05:37</span>
+      </a>
+      <figcaption class="scene-switch js-only" aria-label="Production stills">
+        <span class="sr-only" aria-live="polite" id="scene-caption">Still 1 of 3. Steam rising from covered baskets.</span>
+        <span class="counter" aria-hidden="true"><span id="count">01</span><span class="meter"></span>03</span>
+        <button type="button" class="round prev" aria-label="Previous still"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button type="button" class="round next" aria-label="Next still"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </figcaption>
+    </figure>
+
+    <nav class="sections writeup-jumpbar" aria-label="Case study sections">
+      <div class="jumpbar-title">On this page</div>
+      <a class="jumpbar-link" href="#story">About the film</a>
+      <a class="jumpbar-link" href="#process">Production</a>
+      <a class="jumpbar-link" href="#colour">Colour grading</a>
+      <a class="jumpbar-link" href="#titles">Titles and subtitles</a>
+      <a class="jumpbar-link" href="#reflection">Reflection</a>
+      <a class="jumpbar-link" href="#credits">Film credits</a>
     </nav>
-    <section id="story" class="chapter page">
-      <div class="spread" data-reveal>
-        <div>
-          <p class="eyebrow">01 &nbsp; / &nbsp; The film</p>
-          <h2>Fifty baskets <br>of <em>har gow.</em></h2>
+
+    <div class="writeup-body" id="writeup-body">
+      <section id="story">
+        <div data-reveal>
+          <h2>About the film</h2>
+          <p>Every morning at seven, six people start making dim sum at Neptune Palace in Surrey, BC. They make at least fifty baskets of har gow a day. It takes years to learn how to fold one dumpling well.</p>
+          <p>Our short documentary follows the chefs as they make shrimp dumplings and egg tarts. We wanted to show what a recipe leaves out, from the feel of the dough to the way one chef teaches another to pleat it.</p>
+          <p>I’m Johnny Ho, a design and engineering student at SFU. I made this film with four classmates for our final project at SIAT. I recorded location sound, graded the film and designed its titles. I also assisted Ron Lo with camera work and editing.</p>
+          <dl class="facts">
+            <div><dt>Course</dt><dd>SFU SIAT · IAT 344 Moving Images</dd></div>
+            <div><dt>Timeline</dt><dd>October – December 2026</dd></div>
+            <div><dt>My role</dt><dd>Colour, digital visuals and location sound</dd></div>
+            <div><dt>Tools</dt><dd>DaVinci Resolve Studio and VEGAS Pro</dd></div>
+          </dl>
         </div>
-        <div class="copy">
-          <p>At seven each morning, a crew of six starts making dim sum at Neptune Palace in Surrey, BC. They make at least fifty baskets of har gow a day. It takes years to learn how to fold a single dumpling well.</p>
-          <p>Our short documentary follows two dishes, shrimp dumplings and egg tarts, through a working kitchen. We wanted viewers to see what a recipe leaves out, from the feel of the dough to the way one chef teaches another to pleat it.</p>
-          <p>I’m Johnny Ho, a design and engineering student at SFU. For my final film project at SIAT, I worked in a crew of five. I recorded location sound, graded the film and designed its titles. I also assisted Ron Lo with camera work and editing.</p>
-        </div>
-      </div>
-      <figure class="reel" data-reveal>
-        <div class="reel-grid">
-          <a href="https://youtu.be/sFU2JMeAwDk?t=30" data-watch="30"><img src="media/a-little-dim-sum/hung.webp" alt="Dai Hung at the dim sum station" width="800" height="450" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>00:30</span>Meet Dai Hung</a>
-          <a href="https://youtu.be/sFU2JMeAwDk?t=145" data-watch="145"><img src="media/a-little-dim-sum/fold.webp" alt="A chef pleats a dumpling by hand" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>02:25</span>Folding har gow</a>
-          <a href="https://youtu.be/sFU2JMeAwDk?t=235" data-watch="235"><img src="media/a-little-dim-sum/pastry.webp" alt="A tray of golden egg tarts" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>03:55</span>Layers of pastry</a>
-          <a href="https://youtu.be/sFU2JMeAwDk?t=270" data-watch="270"><img src="media/a-little-dim-sum/mentors.webp" alt="A chef turns at his station in the kitchen" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>04:30</span>Teaching the next chef</a>
-        </div>
-        <figcaption><span>A Little Dim Sum (2026) &nbsp; / &nbsp; Cantonese with Chinese and English subtitles</span><a class="text-link" href="https://youtu.be/sFU2JMeAwDk" target="_blank" rel="noopener">Open on YouTube <svg class="ne" aria-hidden="true"><use href="#arrow"/></svg></a></figcaption>
-      </figure>
-    </section>
-    <section id="process" class="chapter page ruled">
-      <div class="spread" data-reveal>
-        <div>
-          <p class="eyebrow">02 &nbsp; / &nbsp; Production</p>
-          <h2>Following <br><em>the hands.</em></h2>
-        </div>
-        <div class="copy">
+        <figure class="reel" data-reveal>
+          <h3>Film chapters</h3>
+          <div class="reel-grid" data-no-lightbox>
+            <a href="https://youtu.be/sFU2JMeAwDk?t=30" target="_blank" rel="noopener"><img src="media/a-little-dim-sum/hung.webp" alt="Dai Hung at the dim sum station" width="800" height="450" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>00:30</span>Meet Dai Hung</a>
+            <a href="https://youtu.be/sFU2JMeAwDk?t=145" target="_blank" rel="noopener"><img src="media/a-little-dim-sum/fold.webp" alt="A chef pleats a dumpling by hand" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>02:25</span>Folding har gow</a>
+            <a href="https://youtu.be/sFU2JMeAwDk?t=235" target="_blank" rel="noopener"><img src="media/a-little-dim-sum/pastry.webp" alt="A tray of golden egg tarts" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>03:55</span>Layers of pastry</a>
+            <a href="https://youtu.be/sFU2JMeAwDk?t=270" target="_blank" rel="noopener"><img src="media/a-little-dim-sum/mentors.webp" alt="A chef turns at his station in the kitchen" width="320" height="180" loading="lazy"><span><svg aria-hidden="true"><use href="#play"/></svg>04:30</span>Teaching the next chef</a>
+          </div>
+          <figcaption><span>Cantonese with Chinese and English subtitles</span><span>Chapters open on YouTube ↗</span></figcaption>
+        </figure>
+      </section>
+      <section id="process">
+        <div data-reveal>
+          <h2>Production</h2>
           <p>Our first treatment, <em>More Than a Meal</em>, tried to cover food, migration and belonging across Vancouver. When we drew out the shots, we had a long list of steps and very little room to get to know a chef.</p>
           <p>We narrowed the story to one kitchen. Yvonne Tan and Farah Zulkhibri storyboarded the gestures we could build a sequence around. As I helped Ron behind the camera, those moments gave me something specific to listen for, too.</p>
           <button class="text-link js-only" id="boards" type="button"><svg aria-hidden="true"><use href="#expand"/></svg> View all 15 storyboard panels</button>
         </div>
-      </div>
-      <figure class="shot-study" data-reveal>
-        <div class="study-head">
-          <span class="eyebrow" id="shot-number">Shot 02</span>
-          <div class="choice js-only" role="group" aria-label="Choose a storyboard comparison">
-            <button type="button" aria-pressed="true">Har gow</button>
-            <button type="button" aria-pressed="false">Custard</button>
-            <button type="button" aria-pressed="false">Oven</button>
+        <figure class="shot-study" data-reveal>
+          <div class="study-head">
+            <span id="shot-number">Shot 02</span>
+            <div class="choice js-only" role="group" aria-label="Choose a storyboard comparison">
+              <button type="button" aria-pressed="true">Har gow</button>
+              <button type="button" aria-pressed="false">Custard</button>
+              <button type="button" aria-pressed="false">Oven</button>
+            </div>
+          </div>
+          <div class="match">
+            <div class="pencil"><img src="media/a-little-dim-sum/plan-basket.webp" width="605" height="355" alt="Storyboard drawing of dumplings and tarts" loading="lazy"><span>Storyboard</span></div>
+            <div class="photo"><img src="media/a-little-dim-sum/basket.webp" width="1389" height="776" alt="Har gow in a bamboo steamer at Neptune Palace" loading="lazy"><span>Production still</span></div>
+          </div>
+          <figcaption aria-live="polite">We planned to introduce both dishes together. Isolating the steamer brings the translucent folds of the har gow into focus.</figcaption>
+        </figure>
+        <div data-reveal>
+          <div><h3>Recording a working kitchen</h3>
+            <p>The shot list paired each action with a sound. A pour of custard is quiet. A metal tray going into an oven is anything but. My job on set was to capture those changes in volume while keeping the chefs’ words clear over the kitchen noise. Ron handled the final mix and master.</p></div>
+          <div><h3>Giving the opening more time</h3>
+            <p>Our rough cut rushed into the interview. After critique, we extended the opening montage and revisited the fast sound cuts around the shrimp preparation. I assisted Ron in VEGAS Pro. In the final cut, you see the dining room, a cleaver at work and the food arriving before Dai Hung introduces himself.</p>
+            <a class="text-link" href="https://youtu.be/sFU2JMeAwDk?t=4" target="_blank" rel="noopener">Watch the opening on YouTube <svg class="ne" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
-        <div class="match">
-          <div class="pencil"><img src="media/a-little-dim-sum/plan-basket.webp" width="605" height="355" alt="Storyboard drawing of dumplings and tarts" loading="lazy"><span>Storyboard</span></div>
-          <div class="photo"><img src="media/a-little-dim-sum/basket.webp" width="1389" height="776" alt="Har gow in a bamboo steamer at Neptune Palace" loading="lazy"><span>Production still</span></div>
-        </div>
-        <figcaption aria-live="polite">We planned to introduce both dishes together. Isolating the steamer brings the translucent folds of the har gow into focus.</figcaption>
-      </figure>
-      <div class="edit" data-reveal>
-        <div><h3>Recording a working kitchen</h3>
-          <p>The shot list paired each action with a sound. A pour of custard is quiet. A metal tray going into an oven is anything but. My job on set was to capture those changes in volume while keeping the chefs’ words clear over the kitchen noise. Ron handled the final mix and master.</p></div>
-        <div><h3>Giving the opening more time</h3>
-          <p>Our rough cut rushed into the interview. After critique, we extended the opening montage and revisited the fast sound cuts around the shrimp preparation. I assisted Ron in VEGAS Pro. In the final cut, you see the dining room, a cleaver at work and the food arriving before Dai Hung introduces himself.</p>
-          <a class="text-link" href="https://youtu.be/sFU2JMeAwDk?t=4" data-watch="4"><svg aria-hidden="true"><use href="#play"/></svg> Watch the opening</a>
-        </div>
-      </div>
-    </section>
-    <section class="dark" id="colour">
-      <div class="chapter page">
-        <div class="spread" data-reveal>
-          <div>
-            <p class="eyebrow">03 &nbsp; / &nbsp; Colour grading</p>
-            <h2>Getting the <br><em>whites right.</em></h2>
-          </div>
-          <div class="copy">
-            <p>My first pass gave the bamboo a warmth I liked. It also turned the chef’s white jacket yellow. In the darker kitchen shots, I was losing detail in the shadows.</p>
-            <p>I logged exposure problems by clip in DaVinci Resolve Studio. I pulled back the yellow and saturation in my PowerGrade, raised the whites and lifted the bottom of the curve slightly to keep detail in the shadows.</p>
-            <p>I still had to match individual shots. In clip 7406, the chef’s interview needed more contrast and less yellow. In clip 7263, the shrimp basket was already too bright. The test was whether I could still see each pleat in the wrapper.</p>
-          </div>
+      </section>
+      <section id="colour">
+        <div data-reveal>
+          <h2>Colour grading</h2>
+          <p>My first pass gave the bamboo a warmth I liked. It also turned the chef’s white jacket yellow. In the darker kitchen shots, I was losing detail in the shadows.</p>
+          <p>I logged exposure problems by clip in DaVinci Resolve Studio. I pulled back the yellow and saturation in my PowerGrade, raised the whites and lifted the bottom of the curve slightly to keep detail in the shadows.</p>
+          <p>I still had to match individual shots. In clip 7406, the chef’s interview needed more contrast and less yellow. In clip 7263, the shrimp basket was already too bright. The test was whether I could still see each pleat in the wrapper.</p>
         </div>
         <figure class="grade" data-reveal>
           <div class="scope-controls js-only">
@@ -179,51 +151,41 @@
             </div>
           </div>
           <figcaption><span>The same shot in our production notes and final cut. <span id="scope-note" aria-live="polite">Each trace plots the red, green and blue levels from left to right across the frame.</span></span>
-            <a class="text-link" href="https://youtu.be/sFU2JMeAwDk?t=151" data-watch="151"><svg aria-hidden="true"><use href="#play"/></svg> Watch in context</a></figcaption>
+            <a class="text-link" href="https://youtu.be/sFU2JMeAwDk?t=151" target="_blank" rel="noopener">Watch from 02:31 on YouTube <svg class="ne" aria-hidden="true"><use href="#arrow"/></svg></a></figcaption>
         </figure>
-      </div>
-    </section>
-    <section class="chapter page" id="titles">
-      <div class="spread" data-reveal>
-        <div>
-          <p class="eyebrow">04 &nbsp; / &nbsp; Digital visuals</p>
-          <h2>A place at <br><em>the table.</em></h2>
-        </div>
-        <div class="copy">
+      </section>
+      <section id="titles">
+        <div data-reveal>
+          <h2>Titles and subtitles</h2>
           <p>I paired the restaurant’s Chinese name, <span lang="zh-Hant" class="restaurant">皇廷海鮮酒家</span>, with our English film title. I kept the type in the same position across three compositions so the food could change behind it.</p>
           <p>In the overhead shot, the letters compete with the dishes. In the close-up, the curve of the basket frames the name. My favourite detail is in the duck shot, where the chopsticks pass in front of the small line of type.</p>
           <p>Readability mattered differently in the interviews. Our white English subtitles disappeared against the chef’s uniform. After feedback, the team switched those lines to yellow.</p>
         </div>
-      </div>
-      <figure class="artwork" data-reveal>
-        <button class="poster" type="button" aria-label="Enlarge selected title design">
-          <img src="media/a-little-dim-sum/title-table.webp" width="2200" height="1238" loading="lazy" alt="Yellow Chinese lettering above the red title A Little Dim Sum on an overhead view of a shared meal">
-          <span class="expand js-only"><svg aria-hidden="true"><use href="#expand"/></svg></span>
-        </button>
-        <figcaption class="title-controls">
-          <span aria-live="polite"><span class="eyebrow">01 / 03</span> The shared table, viewed from above.</span>
-          <div class="thumbnails js-only" role="group" aria-label="Title design variations">
-            <button type="button" aria-label="Overhead table" aria-pressed="true"><img src="media/a-little-dim-sum/mini-table.webp" alt="" loading="lazy" width="400" height="225"></button>
-            <button type="button" aria-label="Har gow close-up" aria-pressed="false"><img src="media/a-little-dim-sum/mini-dumplings.webp" alt="" loading="lazy" width="400" height="225"></button>
-            <button type="button" aria-label="Duck and chopsticks" aria-pressed="false"><img src="media/a-little-dim-sum/mini-duck.webp" alt="" loading="lazy" width="400" height="225"></button>
-          </div>
-        </figcaption>
-      </figure>
-    </section>
-    <section id="reflection" class="chapter page ruled">
-      <div class="spread" data-reveal>
-        <div>
-          <p class="eyebrow">05 &nbsp; / &nbsp; Reflection</p>
-          <h2>What I’ll <br><em>take with me.</em></h2>
-        </div>
-        <div class="copy">
+        <figure class="artwork" data-reveal>
+          <button class="poster" type="button" aria-label="Enlarge selected title design">
+            <img src="media/a-little-dim-sum/title-table.webp" width="2200" height="1238" loading="lazy" alt="Yellow Chinese lettering above the red title A Little Dim Sum on an overhead view of a shared meal">
+            <span class="expand js-only"><svg aria-hidden="true"><use href="#expand"/></svg></span>
+          </button>
+          <figcaption class="title-controls">
+            <span aria-live="polite"><span class="title-number">01 / 03</span> The shared table, viewed from above.</span>
+            <div class="thumbnails js-only" role="group" aria-label="Title design variations">
+              <button type="button" aria-label="Overhead table" aria-pressed="true"><img src="media/a-little-dim-sum/mini-table.webp" alt="" loading="lazy" width="400" height="225"></button>
+              <button type="button" aria-label="Har gow close-up" aria-pressed="false"><img src="media/a-little-dim-sum/mini-dumplings.webp" alt="" loading="lazy" width="400" height="225"></button>
+              <button type="button" aria-label="Duck and chopsticks" aria-pressed="false"><img src="media/a-little-dim-sum/mini-duck.webp" alt="" loading="lazy" width="400" height="225"></button>
+            </div>
+          </figcaption>
+        </figure>
+      </section>
+      <section id="reflection">
+        <div data-reveal>
+          <h2>Reflection</h2>
           <p>The best test of my grade was the cut from a white uniform to a translucent wrapper. I could make either shot look good in isolation and still have the change in brightness pull me out of what the chef was saying.</p>
           <p>Next time, I’ll record a grey card in each lighting setup and take a minute for clean room tone at every station. Those two habits would give me a consistent starting point for the grade and give the editor more freedom to hold a pause between words.</p>
           <p>What stays with me is hearing the chefs talk about the people who taught them while we watch their hands work. That’s the part of the story I wanted my work to protect.</p>
         </div>
-      </div>
-      <div class="credits" data-reveal>
-        <h3>Film credits</h3>
+      </section>
+      <section id="credits" class="credits" data-reveal>
+        <h2>Film credits</h2>
         <dl>
           <div><dt>Johnny Ho</dt><dd>Colour, digital visuals, on-set audio, assistant camera and assistant editing</dd></div>
           <div><dt>Colvin Wong</dt><dd>Direction and first cut</dd></div>
@@ -232,25 +194,28 @@
           <div><dt>Farah Zulkhibri</dt><dd>Pre-production, logistics and storyboards</dd></div>
         </dl>
         <p>With thanks to the chefs and staff of Neptune Palace Seafood Restaurant in Surrey, BC.</p>
-      </div>
-    </section>
-  </main>
-  <footer>
-    <div class="page">
-      <a class="brand" href="../"><svg aria-hidden="true"><use href="#signature"/></svg>Johnny Ho</a>
-      <a class="text-link" href="../gallery" data-projects><svg class="left" aria-hidden="true"><use href="#arrow"/></svg> All projects</a>
-      <a class="text-link" href="#top">Back to top <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </section>
     </div>
+    <div class="end-links">
+      <a href="../gallery" class="writeup-back">← back to gallery</a>
+      <a href="#top">back to top ↑</a>
+    </div>
+  </main>
+  <footer class="text-center mt-16 w-full mb-10 relative z-10">
+    <small>© <span id="year"></span> joho's studio 昌栢</small>
+    <div class="text-sm mt-2">ALL RIGHTS RESERVED. ®</div>
   </footer>
   <dialog id="cinema" aria-labelledby="cinema-heading">
     <div class="viewer-top"><h2 id="cinema-heading">A Little Dim Sum</h2><button class="round close" type="button" aria-label="Close film" autofocus><svg aria-hidden="true"><use href="#x"/></svg></button></div>
     <div id="screen"></div>
     <div class="viewer-bottom"><span>Cantonese &nbsp; / &nbsp; Chinese and English subtitles</span><a class="text-link" href="https://youtu.be/sFU2JMeAwDk" target="_blank" rel="noopener"><span>Watch on YouTube</span> <svg class="ne" aria-hidden="true"><use href="#arrow"/></svg></a></div>
   </dialog>
-  <dialog id="lightbox" aria-labelledby="visual-heading">
+  <dialog id="lightbox" data-no-lightbox aria-labelledby="visual-heading">
     <div class="viewer-top"><h2 id="visual-heading">Storyboards</h2><button class="round close" type="button" aria-label="Close image viewer" autofocus><svg aria-hidden="true"><use href="#x"/></svg></button></div>
     <img alt="">
     <div class="viewer-bottom"><span id="image-description" aria-live="polite"></span><div><button class="round prev" type="button" aria-label="Previous image"><svg aria-hidden="true"><use href="#arrow"/></svg></button><button class="round next" type="button" aria-label="Next image"><svg aria-hidden="true"><use href="#arrow"/></svg></button></div></div>
   </dialog>
+  <script src="../scripts/dot-grid.js"></script>
+  <script src="../scripts/clocks.js"></script>
 </body>
 </html>

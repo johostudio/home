@@ -11,7 +11,7 @@
   if (path.indexOf('links') !== -1) cur = 'links';
   else if (path.indexOf('work') !== -1) cur = 'work';
   else if (path.indexOf('autumn') !== -1) cur = 'autumn';
-  else if (path.indexOf('gallery') !== -1 || path.indexOf('writeups') !== -1) cur = 'gallery';
+  else if ((document.body && document.body.dataset.nav === 'gallery') || path.indexOf('gallery') !== -1 || path.indexOf('writeups') !== -1) cur = 'gallery';
   else if (path.indexOf('about') !== -1) cur = 'about';
   else if (path.indexOf('vancouver') !== -1 || path.indexOf('project') !== -1) cur = 'vancouver';
   else if (path.indexOf('hoshii') !== -1 || path.indexOf('music-library') !== -1) cur = 'hoshii';

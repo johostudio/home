@@ -5,10 +5,7 @@
   const media = 'media/a-little-dim-sum/';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const wrap = (index, length) => (index + length) % length;
-  const category = new URLSearchParams(location.search).get('galleryCategory');
-  if (category === 'videography') {
-    all('[data-projects]').forEach(a => a.href = '../gallery?category=videography');
-  }
+  $('#year').textContent = new Date().getFullYear();
 
   function animate(el, frames, duration = 550) {
     if (reduced.matches || !el.animate) return;
@@ -38,7 +35,7 @@
     }, { passive: true });
   }
   const scenes = all('.scene');
-  const stills = ['Har gow in a bamboo steamer.', 'Custard pouring into pastry shells.', 'Steam rising from covered baskets.'];
+  const stills = ['Steam rising from covered baskets.', 'Custard pouring into pastry shells.', 'Har gow in a bamboo steamer.'];
   let scene = 0;
   carousel($('.scene-switch'), direction => {
     scenes[scene].classList.remove('current');
@@ -59,24 +56,17 @@
       if (event.target === dialog) dialog.close();
     });
   }
-  all('[data-watch]').forEach(link => {
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !cinema.showModal) return;
-      event.preventDefault();
-      const frame = document.createElement('iframe');
-      frame.title = 'A Little Dim Sum — short documentary with Chinese and English subtitles';
-      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-      frame.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.allowFullscreen = true;
-      frame.src = 'https://www.youtube-nocookie.com/embed/sFU2JMeAwDk?autoplay=1&playsinline=1&rel=0&start=' + link.dataset.watch;
-      $('#screen').replaceChildren(frame);
-      const youtube = $('a', cinema);
-      youtube.href = link.href;
-      const start = Number(link.dataset.watch);
-      const time = [Math.floor(start / 60), start % 60].map(n => String(n).padStart(2, '0')).join(':');
-      $('span', youtube).textContent = start ? 'Watch from ' + time + ' on YouTube' : 'Watch on YouTube';
-      cinema.showModal();
-    });
+  $('.watch').addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !cinema.showModal) return;
+    event.preventDefault();
+    const frame = document.createElement('iframe');
+    frame.title = 'A Little Dim Sum — short documentary with Chinese and English subtitles';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.allowFullscreen = true;
+    frame.src = 'https://www.youtube-nocookie.com/embed/sFU2JMeAwDk?autoplay=1&playsinline=1&rel=0&start=0';
+    $('#screen').replaceChildren(frame);
+    cinema.showModal();
   });
   cinema.addEventListener('close', () => $('#screen').replaceChildren());
 
@@ -127,7 +117,7 @@
     const image = $('.poster img');
     image.src = media + name + '.webp';
     image.alt = alt;
-    $('.title-controls .eyebrow').textContent = '0' + (index + 1) + ' / 03';
+    $('.title-controls .title-number').textContent = '0' + (index + 1) + ' / 03';
     $('.title-controls [aria-live]').lastChild.textContent = ' ' + caption;
     animate(image, [{ opacity: .4, transform: 'scale(1.035)' }, { opacity: 1, transform: 'none' }], 700);
   });
@@ -164,7 +154,7 @@
     const ctx = scope.getContext('2d');
     ctx.clearRect(0, 0, scope.width, scope.height);
     ctx.globalCompositeOperation = 'lighter';
-    const colours = showLuma ? ['#fff8d9'] : ['#ff4033', '#44fa8c', '#4387ff'];
+    const colours = showLuma ? ['#e6eef6'] : ['#ff4033', '#44fa8c', '#4387ff'];
     ctx.globalAlpha = .058;
     colours.forEach((colour, channel) => {
       ctx.fillStyle = colour;
@@ -195,7 +185,6 @@
 
   const hero = $('.hero');
   const art = $('.hero-art');
-  const progress = $('.reading');
   const anchors = all('.sections a');
   const chapters = anchors.map(a => $(a.hash));
   let current = -1;
@@ -204,16 +193,17 @@
     scheduled = false;
     const offset = Math.max(0, window.scrollY);
     const length = document.documentElement.scrollHeight - innerHeight;
-    const drift = reduced.matches ? 0 : Math.min(hero.offsetHeight, offset) * .17;
+    const drift = reduced.matches ? 0 : Math.min(hero.offsetHeight, offset) * .05;
     let section = 0;
     chapters.forEach((el, i) => {
       if (el.getBoundingClientRect().top <= innerHeight * .32) section = i;
     });
     art.style.setProperty('--drift', drift + 'px');
-    progress.style.setProperty('--read', Math.min(1, offset / Math.max(1, length)));
+    if (offset >= length - 2) section = chapters.length - 1;
     if (section !== current) {
       current = section;
       anchors.forEach((link, i) => {
+        link.classList.toggle('jumpbar-active', i === current);
         if (i === current) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });

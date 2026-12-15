@@ -52,7 +52,7 @@
   }
 
   var path = window.location.pathname || '';
-  var isHeavyContentPage = /gallery\.html$|\/writeups\/|projects\/hobbies|projects\/photography-client/i.test(path);
+  var isHeavyContentPage = /gallery\.html$|\/writeups\/|projects\/hobbies|projects\/photography-client|projects\/a-little-dim-sum/i.test(path);
   var isArchivePage = /archives|scrambled|bookshelf|atlas/.test(path);
   var disableTextMask = false;
   if (isArchivePage) {
