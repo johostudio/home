@@ -97,7 +97,7 @@ body .jh-header.jh-scrolled::before {
 .watch { gap: 9px; font-size: 15px; padding: 11px 19px 11px 16px; }
 .watch span { color: rgba(255,255,255,.76); font-size: 12px; font-variant-numeric: tabular-nums; }
 .round, .expand { width: 36px; height: 36px; }
-.round:hover, .watch:hover, .poster:hover .expand {
+.round:hover, .watch:hover, .poster:hover .expand, .inspect:hover .expand {
   background-color: rgba(7,16,33,.88);
   border-color: rgba(255,255,255,.46);
 }
@@ -236,8 +236,57 @@ figcaption .text-link, .viewer-bottom .text-link { flex: none; font-size: 13px; 
   background: rgba(230,238,246,.13);
   color: #fff;
 }
-.match > div, .filmstrip a { position: relative; }
+.writeup-body a.inspect { display: block; position: relative; cursor: zoom-in; border: 0; border-radius: 8px; }
+.writeup-body a.inspect img { cursor: zoom-in; }
+.writeup-body .pencil img, .sequence .match a:first-child img { object-fit: contain; background: white; }
+.sequence .match { margin-bottom: 8px; gap: 8px; }
+.filmstrip a { position: relative; }
 .match span, .filmstrip a > span { bottom: 8px; left: 8px; }
+.reference-credits { font-size: 13px; color: var(--film-muted); margin-top: 6px; }
+.reference-credits summary { cursor: pointer; color: var(--film-accent); width: fit-content; }
+.reference-credits p { margin-top: 6px; }
+.shot-index {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 7px;
+}
+.shot-index button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  aspect-ratio: 16 / 10;
+  background: #192538;
+}
+.writeup-body .shot-index img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.shot-index img:last-child { opacity: 0; }
+.shot-index.sketches img:last-child { opacity: 1; }
+.shot-index button::after {
+  content: attr(data-number);
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 3px;
+  padding: 1px 5px;
+  color: #fff;
+  background: rgba(7,16,33,.82);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.shot-index button[aria-pressed="true"] { outline: 2px solid var(--film-accent); outline-offset: 1px; }
+.shot-index button[aria-pressed="true"]::after { background: var(--film-accent); color: #071021; }
+.shot-index button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.selected-shot { margin-top: 18px; }
+#shot-number { color: var(--film-muted); margin-right: 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.step-shots { display: flex; gap: 6px; }
+.step-shots .round { width: 32px; height: 32px; }
+#boards { margin-top: 15px; }
+#shot-caption { display: block; }
 .sequence blockquote {
   font-size: 16px;
   line-height: 1.5;
@@ -273,6 +322,25 @@ figcaption .text-link, .viewer-bottom .text-link { flex: none; font-size: 13px; 
 .shot-cues dt { color: #e6eef6; margin-bottom: 3px; }
 .monitor-label { color: var(--film-muted); font-size: 12px; margin-bottom: 6px; }
 .writeup-body .grade-pair img { border-radius: 8px 8px 0 0; }
+.writeup-body .grade-example img { border-radius: 8px; cursor: default; }
+.grade-example p { font-size: 15px; line-height: 1.6; margin: 12px 0 0; }
+.writeup-main .grade-diagram {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border-radius: 8px;
+  color: var(--film-accent);
+  background-color: #0d1729;
+  background-image: linear-gradient(#ffffff09 1px,transparent 1px), linear-gradient(90deg,#ffffff09 1px,transparent 1px);
+  background-size: 10% 16.67%;
+  border: 1px solid var(--film-line);
+}
+.grade-diagram path { fill: none; stroke: currentColor; stroke-width: 1.65; }
+.grade-diagram .reference-line { stroke: var(--film-muted); stroke-dasharray: 3 4; stroke-width: 1; }
+.nodes rect { fill: #17233a; stroke: #65738c; }
+.nodes text { font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: #e6eef6; }
+.curve-points { fill: #fff; stroke: #331944; }
 .grade-pair canvas {
   display: block;
   width: 100%;
@@ -310,6 +378,7 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
 .viewer-top h2 { font-size: 22px; letter-spacing: -.06em; text-transform: lowercase; }
 .viewer-bottom { align-items: center; }
 .viewer-bottom > div { display: flex; gap: 8px; }
+.viewer-bottom > div[hidden] { display: none; }
 #screen { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
 #screen iframe { width: 100%; height: 100%; display: block; }
 #lightbox img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 155px); object-fit: contain; cursor: default; }
@@ -338,6 +407,11 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
   .writeup-body .title-controls { align-items: flex-start; gap: 16px; }
   .match, .grade-pair, .shot-cues { gap: 8px; }
   .story-notes .study-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .shot-index { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .shot-index button::after { font-size: 10px; }
+  .grade-example .grade-pair { grid-template-columns: 1fr; gap: 14px; }
+  .selected-shot { flex-direction: row; align-items: center; }
+  #shot-number { margin-right: 6px; }
   .filmstrip { gap: 5px; }
   .filmstrip a > span { left: 4px; bottom: 4px; padding: 2px 4px; font-size: 10px; }
   .writeup-body .filmstrip img { border-radius: 5px; }
@@ -349,7 +423,7 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
   .clocks-wrapper { bottom: auto; }
 }
 @media (max-width: 370px) {
-  .study-head { flex-direction: column; align-items: flex-start; }
+  .study-head:not(.selected-shot) { flex-direction: column; align-items: flex-start; }
   .grade-pair { grid-template-columns: 1fr; }
 }
 @media (max-height: 480px) {
@@ -381,6 +455,8 @@ dialog::backdrop { background: rgba(3,9,20,.92); backdrop-filter: blur(12px); }
   .watch:hover, .round:hover, .poster:hover .expand { transform: scale(1.06); }
   .reel-grid img, .filmstrip a { transition: transform .35s ease; }
   .reel-grid a:hover img, .filmstrip a:hover { transform: translateY(-3px); }
+  .shot-index img, .match img { transition: opacity .4s ease, transform .4s ease; }
+  .shot-index button:hover img, .match a:hover img { transform: scale(1.03); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

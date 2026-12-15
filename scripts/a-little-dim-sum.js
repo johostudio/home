@@ -86,22 +86,33 @@
     selected = wrap(selected + change, collection.length);
     const [name, caption, description] = collection[selected];
     const image = $('img', viewer);
-    image.src = media + name + '.webp';
+    image.src = name.endsWith('.webp') ? name : media + name + '.webp';
     image.alt = description || caption;
     $('#image-description').textContent = (selected + 1) + ' / ' + collection.length + '  —  ' + caption;
     animate(image, [{ opacity: .25 }, { opacity: 1 }], 370);
   }
-  function enlarge(items, index) {
+  function enlarge(items, index, heading) {
     collection = items;
     selected = index;
-    $('#visual-heading').textContent = items === boards ? 'Storyboards' : 'Title designs';
+    $('#visual-heading').textContent = heading;
+    $('.viewer-bottom > div', viewer).hidden = items.length === 1;
     showVisual(0);
     viewer.showModal();
   }
   carousel(viewer, showVisual);
-  $('#boards').addEventListener('click', () => enlarge(boards, 0));
+  $('#boards').addEventListener('click', () => enlarge(boards, 0, 'Storyboards'));
   let title = 0;
-  $('.poster').addEventListener('click', () => enlarge(titles, title));
+  $('.poster').addEventListener('click', () => enlarge(titles, title, 'Title designs'));
+
+  // Read the current pair at click time because the shot list changes in place.
+  all('a.inspect').forEach(link => link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !viewer.showModal) return;
+    event.preventDefault();
+    const group = link.closest('.match, figure');
+    const links = all('a.inspect', group);
+    const items = links.map(item => [item.href, $('img', item).alt]);
+    enlarge(items, links.indexOf(link), link.dataset.heading || 'Storyboard and shot list');
+  }));
 
   function choices(container, update) {
     const buttons = all('button', $(container));
@@ -143,28 +154,175 @@
     });
   });
 
+  // Numbering, camera direction and audio cues follow the three shooting sheets.
   const shots = [
-    ['02', 'basket', 'Dumplings and tarts', 'Har gow in a bamboo steamer at Neptune Palace',
-      'Close-up, slow push-in', 'Soft background restaurant sounds',
-      'We planned to introduce both dishes together. Isolating the steamer brings the translucent folds of the har gow into focus.'],
-    ['10', 'custard', 'A pitcher above a tray of tart shells', 'Custard pouring into a fluted pastry shell',
-      'Close-up, static', 'Pouring, gentle movement',
-      'The board called for a static close-up. Moving closer still lets the stream of custard lead your eye to a single shell.'],
-    ['11', 'oven', 'Tarts baking on a rack', 'A cook sliding a full tray into the oven',
-      'Medium shot, static', 'Oven hum',
-      'The sketch put the oven at the centre. Framing the cook’s arm as the tray slides in keeps the focus on the person doing the work.']
+    {
+      name: 'Entrance', file: 'entrance', source: 'Shot-list reference',
+      drawing: 'The restaurant façade', photo: 'People passing Neptune Palace’s illuminated sign',
+      framing: 'Wide shot, static', sound: 'Natural street ambience',
+      caption: 'The board opens on the entrance. In the edit, the sign comes twenty seconds in, after we’ve been inside the restaurant.'
+    },
+    {
+      name: 'Har gow', file: 'basket', source: 'Shot-list frame',
+      drawing: 'Dumplings and tarts', photo: 'Har gow in a bamboo steamer at Neptune Palace',
+      framing: 'Close-up, slow push-in', sound: 'Soft background restaurant sounds',
+      caption: 'We planned to introduce both dishes together. Isolating the steamer brings the translucent folds of the har gow into focus.'
+    },
+    {
+      name: 'Mixing the dough', file: 'pour', source: 'Shot-list frame',
+      drawing: 'Hands mixing dough in a bowl', photo: 'Water pouring from a steel jug into a mixer',
+      framing: 'Close-up, static', sound: 'Pouring and mixing',
+      caption: 'The drawing gives us a bowl and two hands. Looking into the mixer, the thin stream of water stands out against the darker steel.'
+    },
+    {
+      name: 'Kneading', file: 'knead', source: 'Film · 02:05',
+      drawing: 'Two hands pressing the dough', photo: 'A chef working dough on a wooden board',
+      framing: 'Close-up, static', sound: 'Hands kneading dough',
+      caption: 'Keeping the camera at the worktop lets us see how the dough changes shape under the heel of the chef’s hand.'
+    },
+    {
+      name: 'Shrimp filling', file: 'mixer', source: 'Shot-list frame',
+      drawing: 'Shrimp filling in a bowl', photo: 'The mixing paddle turning through the shrimp filling',
+      framing: 'Close-up, static', sound: 'Chopping and mixing',
+      caption: 'The sketch shows a spoon. In the kitchen a paddle churns the filling. That movement gave us a rhythm to cut to, and the steel rim gave me a bright edge to watch in the grade.'
+    },
+    {
+      name: 'Folding', file: 'fold', source: 'Film · 02:25',
+      drawing: 'Fingertips pleating a wrapper', photo: 'Dai Hung’s fingers pinching a dumpling closed',
+      framing: 'Extreme close-up, slow push-in', sound: 'Soft handling and folding',
+      caption: 'At this distance you can follow the pressure of each pinch. The interview gives a sense of how long it takes to learn a gesture that lasts only seconds.'
+    },
+    {
+      name: 'Steaming', file: 'steam', source: 'Shot-list frame',
+      drawing: 'Steam rising from uncovered dumplings', photo: 'Steam spilling over stacked, covered baskets',
+      framing: 'Medium close-up, slow push-in', sound: 'Steam and kitchen ambience',
+      caption: 'The lids hide the dumplings. Steam escaping around the rims tells us what is happening inside before the reveal.'
+    },
+    {
+      name: 'Rolling pastry', file: 'roll', source: 'Film · 03:15',
+      drawing: 'A rolling pin flattening pastry', photo: 'A long sheet of pastry stretching across the worktop',
+      framing: 'Close-up, static', sound: 'Rolling and handling dough',
+      caption: 'The drawing centres the rolling pin. The wide sheet of pastry in the film shows how much dough the chef handles in one pass.'
+    },
+    {
+      name: 'Whisking', file: 'whisk', source: 'Film · 03:05',
+      drawing: 'A whisk inside a bowl', photo: 'Eggs being whisked in a steel bowl on the worktop',
+      framing: 'Close-up, static', sound: 'Whisking and mixing',
+      caption: 'From above, the yolks and whites become one colour as the whisk moves. You can see the custard coming together without an explanation.'
+    },
+    {
+      name: 'Filling the shells', file: 'custard', source: 'Shot-list frame',
+      drawing: 'A pitcher above a tray of tart shells', photo: 'Custard pouring into a fluted pastry shell',
+      framing: 'Close-up, static', sound: 'Pouring, gentle movement',
+      caption: 'The board called for a static close-up. Moving closer still lets the stream of custard lead your eye to a single shell.'
+    },
+    {
+      name: 'Into the oven', file: 'oven', source: 'Shot-list frame',
+      drawing: 'Tarts baking on a rack', photo: 'A cook sliding a full tray into the oven',
+      framing: 'Medium shot, static', sound: 'Oven hum',
+      caption: 'The sketch put the oven at the centre. Framing the cook’s arm as the tray slides in keeps the focus on the person doing the work.'
+    },
+    {
+      name: 'Steam and heat', file: 'baked', source: 'Shot-list frame',
+      drawing: 'A steamer and an oven side by side', photo: 'Rows of egg tarts in metal moulds on a baking sheet',
+      framing: 'Medium shot to close-up, static', sound: 'Steam and oven hum',
+      caption: 'The split drawing puts two ways of cooking side by side. In the shot list each gets its own close-up, with the hiss of steam giving way to the hum of the oven.'
+    },
+    {
+      name: 'Finished dishes', file: 'pastry', source: 'Film · 03:55',
+      drawing: 'A lid lifted beside a plate of tarts', photo: 'The browned edges of the finished egg tarts',
+      framing: 'Close-up, slow push-in', sound: 'Trays moving',
+      caption: 'The close-up separates the soft yellow centre from the browned pastry. Keeping those colours distinct mattered when I reduced the warmth of the kitchen shots.'
+    },
+    {
+      name: 'Chef interview', file: 'interview', source: 'Shot-list reference',
+      drawing: 'The chef facing the camera', photo: 'A camera aimed at Dai Hung behind the workbench',
+      framing: 'Medium shot, static', sound: 'Interview and soft kitchen ambience',
+      caption: 'The shelves and flour locate the interview at the chef’s station. My job was to keep his voice clear with the kitchen still working around him.'
+    },
+    {
+      name: 'Table service', file: 'table', source: 'Shot-list reference',
+      drawing: 'Dim sum and tea served at a round table', photo: 'Baskets of dim sum arranged around an open centre',
+      framing: 'Close-up to wide shot, slow pan', sound: 'Dishes and voices',
+      caption: 'The board suggests pulling back to reveal the table. The overhead reference gave us another option, with a clear space between the baskets for the closing title.'
+    }
   ];
-  choices('.shot-study .choice', index => {
-    const [number, name, drawing, photo, framing, sound, caption] = shots[index];
-    $('#shot-number').textContent = 'Shot ' + number;
-    all('.match img').forEach((image, i) => {
-      image.src = media + (i ? '' : 'plan-') + name + '.webp';
-      image.alt = (i ? photo : 'Storyboard drawing. ' + drawing);
-      animate(image, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 450 + i * 220);
+  const indexGrid = $('.shot-index');
+  const shotNumber = i => String(i + 1).padStart(2, '0');
+  const stillPath = (shot, sketch) => media + (sketch ? 'plan-' : '') + shot.file + '.webp';
+  let shotIndex = 1;
+  const shotButtons = shots.map((shot, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Shot ' + shotNumber(i) + ', ' + shot.name);
+    button.dataset.number = shotNumber(i);
+    for (const sketch of [false, true]) {
+      const image = new Image(160, 90);
+      image.alt = '';
+      image.loading = 'lazy';
+      image.src = stillPath(shot, sketch);
+      button.append(image);
+    }
+    button.addEventListener('click', () => selectShot(i));
+    indexGrid.append(button);
+    return button;
+  });
+  function selectShot(index) {
+    shotIndex = wrap(index, shots.length);
+    const shot = shots[shotIndex];
+    shotButtons.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === shotIndex));
+      button.tabIndex = i === shotIndex ? 0 : -1;
     });
-    $('#shot-framing').textContent = framing;
-    $('#shot-sound').textContent = sound;
-    $('#shot-caption').textContent = caption;
+    $('#shot-number').textContent = shotNumber(shotIndex) + ' / ' + shots.length;
+    $('#shot-name').textContent = shot.name;
+    all('.shot-study .match a').forEach((link, i) => {
+      const image = $('img', link);
+      link.href = image.src = stillPath(shot, !i);
+      image.alt = i ? shot.photo : 'Storyboard drawing. ' + shot.drawing;
+      if (i) $('span', link).textContent = shot.source;
+      animate(image, [{ opacity: .2, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 430 + i * 150);
+    });
+    $('#shot-framing').textContent = shot.framing;
+    $('#shot-sound').textContent = shot.sound;
+    $('#shot-caption').textContent = shot.caption;
+  }
+  selectShot(shotIndex);
+  indexGrid.addEventListener('keydown', event => {
+    const cols = getComputedStyle(indexGrid).gridTemplateColumns.split(' ').length;
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols };
+    if (!Object.hasOwn(steps, event.key)) return;
+    event.preventDefault();
+    selectShot(shotIndex + steps[event.key]);
+    shotButtons[shotIndex].focus();
+  });
+  choices('.shot-study .choice', index => indexGrid.classList.toggle('sketches', index === 1));
+  carousel($('.step-shots'), direction => selectShot(shotIndex + direction), $('.shot-study .match'));
+
+  // Trace only the connected nodes in the mixer grade. The source graph
+  // also has a compound node parked outside the signal path.
+  const graph = $('.nodes');
+  for (let i = 0; i < 12; i++) {
+    const node = document.createElementNS(graph.namespaceURI, 'g');
+    const box = document.createElementNS(graph.namespaceURI, 'rect');
+    const number = document.createElementNS(graph.namespaceURI, 'text');
+    node.setAttribute('transform', 'translate(' + (49 + (i % 4) * 74) + ' ' + (40 + Math.floor(i / 4) * 50) + ')');
+    for (const [key, value] of Object.entries({x: -22, y: -14, width: 44, height: 28, rx: 4})) {
+      box.setAttribute(key, value);
+    }
+    number.textContent = shotNumber(i);
+    node.append(box, number);
+    graph.append(node);
+  }
+  const gradeExamples = all('.grade-example');
+  gradeExamples[1].hidden = true;
+  choices('.resolve-study .choice', index => {
+    gradeExamples.forEach((example, i) => { example.hidden = index !== i; });
+    const active = gradeExamples[index];
+    animate(active, [{ opacity: .25 }, { opacity: 1 }], 440);
+    const path = $('.node-path, .curve-path', active);
+    const length = path.getTotalLength();
+    animate(path, [{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], 900);
   });
 
   // Plot the real channel levels in the two stills at matching sample sizes.
@@ -192,7 +350,8 @@
       }
     });
   }
-  all('.grade-pair img').forEach(image => {
+  const scopeImages = all('.grade .grade-pair img');
+  scopeImages.forEach(image => {
     if (image.complete && image.naturalWidth) drawScope(image);
     else image.addEventListener('load', () => drawScope(image), { once: true });
   });
@@ -202,7 +361,7 @@
     $('#scope-note').textContent = showLuma
       ? 'The higher the trace, the brighter that part of the frame. The final shot has a brighter wrapper and deeper shadows.'
       : 'Each trace plots the red, green and blue levels from left to right across the frame.';
-    for (const image of all('.grade-pair img')) {
+    for (const image of scopeImages) {
       if (!image.naturalWidth) continue;
       drawScope(image);
       animate(image.nextElementSibling, [{ opacity: .15 }, { opacity: 1 }]);
@@ -251,11 +410,11 @@
         const el = entry.target;
         el.classList.remove('pending');
         reveal.unobserve(el);
-        all('.reel-grid a, .sequence:not([hidden]) .filmstrip a, .match>div, .grade canvas, .credits dl>div', el).forEach((child, i) => {
+        all('.reel-grid a, .sequence:not([hidden]) .filmstrip a, .sequence:not([hidden]) .match a, .shot-study .match a, .shot-index button, .grade canvas, .credits dl>div', el).forEach((child, i) => {
           const frames = child.tagName === 'CANVAS'
             ? [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
             : [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }];
-          animate(child, frames, 750 + i * 130);
+          animate(child, frames, 650 + i * (el.classList.contains('shot-study') ? 32 : 100));
         });
       }
     }, { rootMargin: '0px 0px -4% 0px' });
