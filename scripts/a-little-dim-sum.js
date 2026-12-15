@@ -70,7 +70,11 @@
       frame.allowFullscreen = true;
       frame.src = 'https://www.youtube-nocookie.com/embed/sFU2JMeAwDk?autoplay=1&playsinline=1&rel=0&start=' + link.dataset.watch;
       $('#screen').replaceChildren(frame);
-      $('a', cinema).href = link.href;
+      const youtube = $('a', cinema);
+      youtube.href = link.href;
+      const start = Number(link.dataset.watch);
+      const time = [Math.floor(start / 60), start % 60].map(n => String(n).padStart(2, '0')).join(':');
+      $('span', youtube).textContent = start ? 'Watch from ' + time + ' on YouTube' : 'Watch on YouTube';
       cinema.showModal();
     });
   });
