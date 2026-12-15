@@ -9,6 +9,8 @@
   const empty = document.getElementById('gallery-empty');
   const categories = new Map(GALLERY_CATEGORIES.map(({ key, label }) => [key, label.replace(/ projects$/, '')]));
   const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  // Preserve loaded images and one-time scroll entrances while typing a search.
+  const cards = new WeakMap();
   let projects, filter, view, network;
 
   function read(key) {
@@ -88,6 +90,11 @@
   }
 
   function card(project, index) {
+    const existing = cards.get(project);
+    if (existing) {
+      existing.href = href(project);
+      return existing;
+    }
     const anchor = document.createElement('a');
     anchor.className = 'project-card';
     anchor.href = href(project);
@@ -124,6 +131,7 @@
       image.src = project.thumb;
       thumb.prepend(image);
     }
+    cards.set(project, anchor);
     return anchor;
   }
 
