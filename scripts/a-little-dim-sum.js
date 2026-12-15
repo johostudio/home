@@ -105,11 +105,20 @@
 
   function choices(container, update) {
     const buttons = all('button', $(container));
-    buttons.forEach((button, i) => button.addEventListener('click', () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      buttons.forEach(b => b.setAttribute('aria-pressed', b === button ? 'true' : 'false'));
-      update(i);
-    }));
+    buttons.forEach((button, i) => {
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        buttons.forEach(b => b.setAttribute('aria-pressed', b === button ? 'true' : 'false'));
+        update(i);
+      });
+      button.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const next = buttons[wrap(i + (event.key === 'ArrowRight' ? 1 : -1), buttons.length)];
+        next.focus();
+        next.click();
+      });
+    });
   }
   choices('.thumbnails', index => {
     title = index;
@@ -122,23 +131,40 @@
     animate(image, [{ opacity: .4, transform: 'scale(1.035)' }, { opacity: 1, transform: 'none' }], 700);
   });
 
+  // Keep every storyboard note readable when scripting is unavailable.
+  const sequences = all('.sequence');
+  sequences.forEach((item, i) => { item.hidden = i !== 0; });
+  choices('.story-notes .choice', index => {
+    sequences.forEach((item, i) => { item.hidden = i !== index; });
+    const active = sequences[index];
+    animate(active, [{ opacity: .35 }, { opacity: 1 }], 400);
+    all('.filmstrip a', active).forEach((frame, i) => {
+      animate(frame, [{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 400 + 125 * i);
+    });
+  });
+
   const shots = [
     ['02', 'basket', 'Dumplings and tarts', 'Har gow in a bamboo steamer at Neptune Palace',
+      'Close-up, slow push-in', 'Soft background restaurant sounds',
       'We planned to introduce both dishes together. Isolating the steamer brings the translucent folds of the har gow into focus.'],
     ['10', 'custard', 'A pitcher above a tray of tart shells', 'Custard pouring into a fluted pastry shell',
+      'Close-up, static', 'Pouring, gentle movement',
       'The board called for a static close-up. Moving closer still lets the stream of custard lead your eye to a single shell.'],
     ['11', 'oven', 'Tarts baking on a rack', 'A cook sliding a full tray into the oven',
+      'Medium shot, static', 'Oven hum',
       'The sketch put the oven at the centre. Framing the cook’s arm as the tray slides in keeps the focus on the person doing the work.']
   ];
-  choices('.choice', index => {
-    const [number, name, drawing, photo, caption] = shots[index];
+  choices('.shot-study .choice', index => {
+    const [number, name, drawing, photo, framing, sound, caption] = shots[index];
     $('#shot-number').textContent = 'Shot ' + number;
     all('.match img').forEach((image, i) => {
       image.src = media + (i ? '' : 'plan-') + name + '.webp';
       image.alt = (i ? photo : 'Storyboard drawing. ' + drawing);
       animate(image, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 450 + i * 220);
     });
-    $('.shot-study figcaption').textContent = caption;
+    $('#shot-framing').textContent = framing;
+    $('#shot-sound').textContent = sound;
+    $('#shot-caption').textContent = caption;
   });
 
   // Plot the real channel levels in the two stills at matching sample sizes.
@@ -225,7 +251,7 @@
         const el = entry.target;
         el.classList.remove('pending');
         reveal.unobserve(el);
-        all('.reel-grid a, .match>div, .grade canvas, .credits dl>div', el).forEach((child, i) => {
+        all('.reel-grid a, .sequence:not([hidden]) .filmstrip a, .match>div, .grade canvas, .credits dl>div', el).forEach((child, i) => {
           const frames = child.tagName === 'CANVAS'
             ? [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
             : [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }];
