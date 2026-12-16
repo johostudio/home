@@ -70,22 +70,6 @@
     if (projects && visible.length === projects.length && visible.every((p, i) =>
       ['slug', 'title', 'category', 'date', 'description', 'href', 'thumb', 'related'].every(key => p[key] === projects[i][key]))) return;
     projects = visible;
-    filters.replaceChildren();
-    for (const [key, label] of [['all', 'all'], ...categories]) {
-      const count = key === 'all' ? projects.length : projects.filter(p => p.category === key).length;
-      if (key !== 'all' && !count && key !== filter) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'filter-pill';
-      button.dataset.filter = key;
-      button.textContent = label;
-      if (key === 'all') {
-        const number = document.createElement('sup');
-        number.textContent = count;
-        button.append(number);
-      }
-      filters.append(button);
-    }
     render();
   }
 
@@ -140,32 +124,39 @@
     render();
   }
 
-  function filterEdges() {
-    filters.classList.toggle('more-left', filters.scrollLeft > 3);
-    filters.classList.toggle('more-right', filters.scrollLeft + filters.clientWidth < filters.scrollWidth - 3);
+  // Keep the whole discipline list available, even before its first project.
+  for (const { key, label } of [{ key: 'all', label: 'all' }, ...GALLERY_CATEGORIES]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter-pill';
+    button.dataset.filter = key;
+    button.append(label, document.createElement('sup'));
+    filters.append(button);
   }
 
   function render() {
     storeState();
     for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.view === view);
-    for (const button of filters.children) button.setAttribute('aria-pressed', button.dataset.filter === filter);
-    const active = filters.querySelector('[aria-pressed="true"]');
-    if (active && filters.scrollWidth > filters.clientWidth) {
-      const bounds = active.getBoundingClientRect();
-      const rail = filters.getBoundingClientRect();
-      if (bounds.left < rail.left + 15 || bounds.right > rail.right - 15) {
-        filters.scrollLeft += (bounds.left + bounds.right - rail.left - rail.right) / 2;
-      }
-    }
-    filterEdges();
     const query = search.value.trim().toLowerCase().split(/\s+/);
-    const results = projects.filter(p => {
-      if (filter !== 'all' && p.category !== filter) return false;
+    const matches = projects.filter(p => {
       const text = [p.title, p.description, p.category, categories.get(p.category), p.date].join(' ').toLowerCase();
       return query.every(term => text.includes(term));
     });
+    // Count search matches before selecting a discipline so every tab stays useful.
+    const counts = new Map();
+    for (const p of matches) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    for (const button of filters.children) {
+      const key = button.dataset.filter;
+      const count = key === 'all' ? matches.length : counts.get(key) || 0;
+      button.setAttribute('aria-pressed', key === filter);
+      button.lastElementChild.textContent = count;
+      button.setAttribute('aria-label', button.firstChild.data + ', ' + count + (count === 1 ? ' project' : ' projects'));
+    }
+    const results = filter === 'all' ? matches : matches.filter(p => p.category === filter);
     document.getElementById('gallery-count').textContent = results.length + (results.length === 1 ? ' project' : ' projects');
     empty.hidden = results.length > 0;
+    if (!results.length) empty.querySelector('p').textContent = search.value.trim()
+      ? 'no projects match this search.' : 'nothing here yet — stay tuned!';
     grid.hidden = !results.length || view !== 'grid';
     graph.hidden = !results.length || view !== 'graph';
     if (!grid.hidden) grid.replaceChildren(...results.map(card));
@@ -179,8 +170,6 @@
     const button = event.target.closest('button');
     if (button) chooseCategory(button.dataset.filter);
   });
-  filters.addEventListener('scroll', filterEdges, { passive: true });
-  window.addEventListener('resize', filterEdges, { passive: true });
   views.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || view === button.dataset.view) return;
