@@ -134,6 +134,59 @@
     filters.append(button);
   }
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fadeWidth = () => Math.min(80, filters.clientWidth * .16);
+  function updateEdges() {
+    const left = filters.scrollLeft;
+    const right = filters.scrollWidth - filters.clientWidth - left;
+    const fade = fadeWidth();
+    // Let the mask recede with the last few pixels of hidden content.
+    filters.style.setProperty('--fade-left', Math.max(0, Math.min(left, fade)) + 'px');
+    filters.style.setProperty('--fade-right', Math.max(0, Math.min(right, fade)) + 'px');
+  }
+
+  function revealFilter(button, smooth = true) {
+    if (!button) return;
+    const row = filters.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const inset = Math.min(fadeWidth() + 8, (row.width - box.width) / 2);
+    const shift = Math.min(0, box.left - row.left - inset) || Math.max(0, box.right - row.right + inset);
+    if (shift) filters.scrollBy({ left: shift, behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
+  }
+
+  filters.addEventListener('scroll', updateEdges, { passive: true });
+  filters.addEventListener('wheel', event => {
+    // Leave horizontal gestures and browser zoom native. At either end the
+    // next wheel tick goes straight back to scrolling the page.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+    const max = filters.scrollWidth - filters.clientWidth;
+    if (event.deltaY < 0 ? filters.scrollLeft <= 0 : filters.scrollLeft >= max - .5) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? filters.clientWidth : 1;
+    event.preventDefault();
+    filters.scrollLeft += event.deltaY * unit;
+  }, { passive: false });
+  filters.addEventListener('focusin', event => {
+    if (event.target.matches(':focus-visible')) revealFilter(event.target, false);
+  });
+  filters.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = {
+      ArrowLeft: event.target.previousElementSibling,
+      ArrowRight: event.target.nextElementSibling,
+      Home: filters.firstElementChild,
+      End: filters.lastElementChild
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+  });
+  function resizeFilters() {
+    revealFilter(filters.querySelector(':focus') || filters.querySelector('[aria-pressed=true]'), false);
+    updateEdges();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resizeFilters).observe(filters);
+  else window.addEventListener('resize', resizeFilters);
+
   function render() {
     storeState();
     for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.view === view);
@@ -145,6 +198,7 @@
     // Count search matches before selecting a discipline so every tab stays useful.
     const counts = new Map();
     for (const p of matches) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    const previous = filters.querySelector('[aria-pressed=true]');
     for (const button of filters.children) {
       const key = button.dataset.filter;
       const count = key === 'all' ? matches.length : counts.get(key) || 0;
@@ -152,6 +206,9 @@
       button.lastElementChild.textContent = count;
       button.setAttribute('aria-label', button.firstChild.data + ', ' + count + (count === 1 ? ' project' : ' projects'));
     }
+    const active = filters.querySelector('[aria-pressed=true]');
+    if (previous !== active) revealFilter(active, !!previous);
+    updateEdges();
     const results = filter === 'all' ? matches : matches.filter(p => p.category === filter);
     document.getElementById('gallery-count').textContent = results.length + (results.length === 1 ? ' project' : ' projects');
     empty.hidden = results.length > 0;
