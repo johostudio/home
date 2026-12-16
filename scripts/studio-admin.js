@@ -1,6 +1,7 @@
 import { $, decorate } from './studio-ui.js';
 import { mountCollection } from './collection-editor.js';
 import { mountPlayer } from './player-editor.js';
+import { mountStickers } from './sticker-editor.js';
 
 const pages = {
   projects: ['projects', '/gallery', 'project'],
@@ -9,7 +10,7 @@ const pages = {
   music: ['music library', '/music-library', 'release'],
   player: ['record player', '/'],
   autumn: ['autumn', '/autumn', 'photo'],
-  'floating-icons': ['floating icons', '/about', 'icon'],
+  'floating-icons': ['stickers', '/sticker-book'],
   resume: ['résumé source', '/resume', 'page']
 };
 const tokenKey = 'joho_cms_admin_token_v1';
@@ -95,6 +96,7 @@ function route() {
     location.hash = 'player';
   }};
   if (section === 'atlas') dispose = window.JohoAtlasEditor.mount(root, tools);
+  else if (section === 'floating-icons') dispose = mountStickers(root, tools);
   else if (section === 'player') {
     dispose = mountPlayer(root, tools, suggestedAlbum);
     suggestedAlbum = '';

@@ -53,7 +53,7 @@
 
   var path = window.location.pathname || '';
   var isHeavyContentPage = /gallery\.html$|\/writeups\/|projects\/hobbies|projects\/photography-client|projects\/a-little-dim-sum/i.test(path);
-  var isArchivePage = /archives|scrambled|bookshelf|atlas/.test(path);
+  var isArchivePage = /archives|scrambled|bookshelf|atlas|sticker-book/.test(path);
   var disableTextMask = false;
   if (isArchivePage) {
     config.baseAlpha = 0.085;

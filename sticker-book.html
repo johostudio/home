@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" style="background:#000;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>sticker book · johnny ho</title>
+  <meta name="description" content="Browse Johnny Ho’s sticker collection, make your own page and save it as a PNG.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles/tailwind-prod.css">
+  <link rel="stylesheet" href="styles/dot-grid.css">
+  <link rel="stylesheet" href="styles/clocks.css">
+  <link rel="stylesheet" href="styles/sticker-book.css">
+</head>
+<body>
+  <div class="dot-grid-wrapper"></div>
+  <script src="scripts/site-header.js"></script>
+  <a href="/archives" class="back-btn">← archives</a>
+
+  <main data-no-lightbox>
+    <h1>sticker book</h1>
+    <p class="intro">tap or drag a sticker onto your page.</p>
+    <div class="book" data-no-motion>
+      <section class="sheet collection" aria-label="Sticker collection">
+        <div class="bar">
+          <h2>collection <sup id="count"></sup></h2>
+          <div class="tools pager">
+            <button id="prev" aria-label="Previous sheet"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+            <span id="position" aria-live="polite"></span>
+            <button id="next" aria-label="Next sheet"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="tray" id="tray" aria-busy="true"></div>
+        <p class="note" id="note">loading stickers…</p>
+      </section>
+
+      <div class="binding" aria-hidden="true"></div>
+
+      <section class="sheet workspace" aria-label="Your sticker page">
+        <div class="bar">
+          <h2>your page</h2>
+          <div class="tools">
+            <button id="undo" aria-label="Undo" title="Undo (⌘/Ctrl Z)" disabled><svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6" transform="translate(0 -1)"/></svg></button>
+            <button id="redo" aria-label="Redo" title="Redo (⌘/Ctrl Shift Z)" disabled><svg viewBox="0 0 24 24"><path d="M21 10H10a6 6 0 0 0 0 12h3M15 4l6 6-6 6" transform="translate(0 -1)"/></svg></button>
+            <button id="shuffle" aria-label="Shuffle stickers" title="Shuffle stickers"><svg viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="4" transform="rotate(12 12 12)"/><path stroke-width="3.1" d="M9.4 8h0M12 12h0M14.6 16h0"/></svg></button>
+            <button id="clear" aria-label="Clear page" title="Clear page"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></svg></button>
+          </div>
+        </div>
+        <div class="board" id="board" role="group" aria-label="Arrange stickers here" aria-describedby="keys"></div>
+        <div class="bar footer">
+          <div class="tools" id="swatches" role="group" aria-label="Paper colour"></div>
+          <div class="tools" id="edit" role="group" aria-label="Selected sticker" hidden>
+            <button data-do="smaller" title="Smaller (−)" aria-label="Make smaller"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button data-do="bigger" title="Bigger (+)" aria-label="Make bigger"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+            <button data-do="rotate" title="Rotate (R)" aria-label="Rotate"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>
+            <button data-do="copy" title="Duplicate" aria-label="Duplicate"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9q0 1 2 1"/></svg></button>
+            <button data-do="remove" title="Remove (Delete)" aria-label="Remove sticker"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            <button data-do="done" title="Done (Esc)" aria-label="Finish editing"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg></button>
+          </div>
+          <button id="save">save png <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+        </div>
+      </section>
+    </div>
+    <p id="status" role="status"></p>
+    <p class="sr-only" id="keys">Select a sticker, then use the arrow keys to move, plus and minus to resize, R to turn, Delete to remove or Escape to finish.</p>
+    <noscript>Enable JavaScript to make your sticker page.</noscript>
+  </main>
+
+  <script src="scripts/cloudflare-config.js"></script>
+  <script src="scripts/content-api.js"></script>
+  <script src="scripts/sticker-catalog.js"></script>
+  <script src="scripts/sticker-book.js"></script>
+  <script src="scripts/page-transitions.js"></script>
+  <script src="scripts/dot-grid.js"></script>
+  <script src="scripts/clocks.js"></script>
+</body>
+</html>

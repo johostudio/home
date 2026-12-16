@@ -45,13 +45,16 @@
   function initLayer(layer) {
     var safeBottom = toNumber(layer.getAttribute('data-safe-bottom'), 230);
     var randomizeSpawn = layer.getAttribute('data-random-spawn') !== 'off';
-    var stickers = layer.querySelectorAll('[data-sticker]');
+    // Reserve manually placed stickers' footprints before scattering the rest.
+    var stickers = Array.from(layer.querySelectorAll('[data-sticker]')).sort(function (a, b) {
+      return Number(b.hasAttribute('data-fixed-position')) - Number(a.hasAttribute('data-fixed-position'));
+    });
     var occupiedRects = [];
 
     function getBounds(state) {
       var pad = 8;
       var width = Math.max(64, state.el.offsetWidth || state.size);
-      var height = Math.max(64, state.el.offsetHeight || state.size);
+      var height = Math.max(64, state.el.offsetHeight || width);
       var maxX = Math.max(pad, window.innerWidth - width - pad);
       var bottomExclusion = Math.max(0, safeBottom);
       var maxY = Math.max(pad, window.innerHeight - bottomExclusion - height - pad);
@@ -143,7 +146,7 @@
         ]
       };
 
-      if (map[bias]) {
+      if (Array.isArray(map[bias])) {
         return map[bias].concat(defaultZones.map(function (zone) {
           return {
             weight: zone.weight * 0.38,
@@ -174,9 +177,9 @@
       return best;
     }
 
-    function shouldAvoidCenter(cx, cy, bounds) {
-      var rx = (cx - bounds.minX) / Math.max(1, bounds.maxX - bounds.minX);
-      var ry = (cy - bounds.minY) / Math.max(1, bounds.maxY - bounds.minY);
+    function shouldAvoidCenter(cx, cy) {
+      var rx = cx / Math.max(1, window.innerWidth);
+      var ry = cy / Math.max(1, window.innerHeight - safeBottom);
       return rx > 0.34 && rx < 0.66 && ry > 0.2 && ry < 0.72;
     }
 
@@ -184,23 +187,27 @@
       if (!randomizeSpawn) return;
       var bounds = getBounds(state);
       var width = Math.max(64, state.el.offsetWidth || state.size);
-      var height = Math.max(64, state.el.offsetHeight || state.size);
+      var height = Math.max(64, state.el.offsetHeight || width);
+      if (state.el.hasAttribute('data-fixed-position')) {
+        clampState(state);
+        occupiedRects.push(createRect(state.x, state.y, width, height, 10));
+        return;
+      }
       var spanX = Math.max(1, bounds.maxX - bounds.minX);
       var spanY = Math.max(1, bounds.maxY - bounds.minY);
 
       var bias = (state.el.getAttribute('data-spawn-bias') || '').trim().toLowerCase();
       var zones = zonesForBias(bias);
       var pad = Math.max(14, Math.round(Math.min(width, height) * 0.1));
-      var placed = false;
       var best = null;
-      var bestScore = -1;
+      var bestScore = -Infinity;
 
       for (var i = 0; i < 260; i += 1) {
         var zone = weightedPick(zones);
         var minX = bounds.minX + (zone.x0 * spanX);
-        var maxX = bounds.minX + (zone.x1 * spanX) - width;
+        var maxX = bounds.minX + (zone.x1 * spanX);
         var minY = bounds.minY + (zone.y0 * spanY);
-        var maxY = bounds.minY + (zone.y1 * spanY) - height;
+        var maxY = bounds.minY + (zone.y1 * spanY);
 
         if (maxX <= minX || maxY <= minY) continue;
 
@@ -208,33 +215,28 @@
         var ny = minY + Math.random() * (maxY - minY);
         var cx = nx + (width / 2);
         var cy = ny + (height / 2);
-        if (shouldAvoidCenter(cx, cy, bounds)) continue;
+        if (shouldAvoidCenter(cx, cy)) continue;
 
         var candidate = createRect(nx, ny, width, height, pad);
         var blocked = occupiedRects.some(function (rect) {
           return intersectsRect(candidate, rect);
         });
-        if (!blocked) {
-          var spreadScore = minDistanceToRects(candidate, occupiedRects);
-          if (spreadScore > bestScore) {
-            bestScore = spreadScore;
-            best = candidate;
-          }
-          if (spreadScore > 210) {
-            best = candidate;
-            break;
-          }
+        // Prefer open space. On a small screen, spread any overlaps out
+        // rather than piling every unmatched sticker at its default origin.
+        var spreadScore = minDistanceToRects(candidate, occupiedRects);
+        if (blocked) spreadScore -= Math.hypot(spanX + width, spanY + height);
+        if (spreadScore > bestScore) {
+          bestScore = spreadScore;
+          best = candidate;
         }
+        if (!blocked && spreadScore > 210) break;
       }
 
       if (best) {
         state.x = best.x + pad;
         state.y = best.y + pad;
         occupiedRects.push(best);
-        placed = true;
-      }
-
-      if (!placed) {
+      } else {
         occupiedRects.push(createRect(state.x, state.y, width, height, 10));
       }
     }
@@ -475,6 +477,13 @@
       clampState(state);
       applyState(state);
       createRotateHandle(state);
+      var image = sticker.querySelector('img');
+      if (image && !image.complete) {
+        image.addEventListener('load', function () {
+          clampState(state);
+          applyState(state);
+        }, { once: true });
+      }
 
       var target = window.interact(sticker);
 
@@ -600,6 +609,8 @@
         applyState(state);
       }, { passive: true });
     });
+
+    layer.style.removeProperty('visibility');
 
     document.addEventListener('mousedown', function (event) {
       if (event.target && event.target.closest && event.target.closest('[data-sticker]')) return;

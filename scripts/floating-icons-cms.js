@@ -6,7 +6,8 @@
     return Number.isFinite(parsed) ? parsed : fallback;
   }
 
-  function renderIcon(layer, item, options) {
+  function renderIcon(layer, row, options) {
+    var item = row.data;
     var button = document.createElement('button');
     var x = numberOr(item.x, 0);
     var y = numberOr(item.y, 0);
@@ -21,13 +22,20 @@
     button.setAttribute('data-x', x);
     button.setAttribute('data-y', y);
     button.setAttribute('data-rotation', rotation);
-    button.setAttribute('data-cms-slug', item.slug || '');
+    button.setAttribute('data-cms-slug', row.slug);
     button.setAttribute('aria-label', label);
+    if (options.page === 'home' && row.slug === 'home-snoopy') {
+      button.classList.add('home-snoopy-sticker');
+    }
+    if (item.fixed === true) {
+      button.setAttribute('data-fixed-position', '');
+    }
     if (item.spawnBias) button.setAttribute('data-spawn-bias', item.spawnBias);
 
     var image = document.createElement('img');
-    image.src = item.image;
+    image.src = item.image.trim();
     image.alt = label;
+    image.draggable = false;
     image.loading = 'lazy';
     button.appendChild(image);
 
@@ -44,19 +52,19 @@
   function load(options) {
     var settings = options || {};
     var layer = document.querySelector(settings.layer || '[data-sticker-layer]');
-    if (!layer || !window.JOHO_CMS) return Promise.resolve(false);
+    var catalog = window.JOHO_STICKERS;
+    if (!layer || !catalog) return Promise.resolve(false);
 
-    return window.JOHO_CMS.list('floating-icons')
-      .then(function (records) {
-        var items = window.JOHO_CMS.flatten(records).filter(function (item) {
-          return item.page === settings.page && item.image;
-        });
-        if (!items.length) return false;
-        layer.textContent = '';
-        items.forEach(function (item) { renderIcon(layer, item, settings); });
-        return true;
-      })
-      .catch(function () { return false; });
+    return catalog.load().then(function (records) {
+      var fragment = document.createDocumentFragment();
+      records.forEach(function (row) {
+        if (catalog.visibleOn(row, settings.page)) renderIcon(fragment, row, settings);
+      });
+      // Keep the buttons measurable, but reveal them only after drag is wired.
+      layer.style.visibility = 'hidden';
+      layer.replaceChildren(fragment);
+      return layer.childElementCount > 0;
+    });
   }
 
   function loadStickerEngine(ready, path) {

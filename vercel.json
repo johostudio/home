@@ -1,3 +1,18 @@
 {
-    "cleanUrls": true
+    "cleanUrls": true,
+    "headers": [
+        {
+            "source": "/sticker-images/:image",
+            "headers": [
+                { "key": "X-Content-Type-Options", "value": "nosniff" },
+                { "key": "Content-Security-Policy", "value": "default-src 'none'; sandbox" }
+            ]
+        }
+    ],
+    "rewrites": [
+        {
+            "source": "/sticker-images/:image",
+            "destination": "https://pub-7c46495052a84263bb7c0bf405fecef3.r2.dev/cms/floating-icons/:image"
+        }
+    ]
 }

@@ -456,8 +456,29 @@
     }
 
     .home-snoopy-sticker {
-      z-index: 180 !important;
       filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    }
+
+    .sticker-desc-label {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      display: none;
+      width: max-content;
+      max-width: min(220px, 55vw);
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(7, 16, 33, 0.8);
+      color: #e6eef6;
+      font: italic 11px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+
+    .sticker-selected .sticker-desc-label,
+    .sticker:focus-visible .sticker-desc-label {
+      display: block;
     }
 
     .visitor-counter-wrap {
@@ -611,12 +632,7 @@
     <span class="mini-player-status" role="status"></span>
   </aside>
 
-  <div class="sticker-layer" data-sticker-layer data-safe-bottom="120" data-random-spawn="off">
-    <button class="sticker home-snoopy-sticker" type="button" data-sticker data-size="162" data-x="30" data-y="78"
-      data-rotation="-8" style="--drag-x:30px;--drag-y:78px;--rot:-8deg;" aria-label="snoopy sticker">
-      <img src="gif/stickers/snoopy.png" alt="Snoopy sticker" loading="lazy">
-    </button>
-  </div>
+  <div class="sticker-layer" data-sticker-layer data-safe-bottom="120"></div>
 
   <div id="home-overlay">
     <div class="home-socials mb-5">
@@ -763,12 +779,15 @@
     })();
   </script>
   <script src="scripts/content-api.js"></script>
+  <script src="scripts/sticker-catalog.js"></script>
+  <script src="scripts/floating-icons-cms.js"></script>
   <script src="scripts/home-content.js"></script>
   <script src="scripts/counter.js?v=20261215-1"></script>
   <script>
     (function () {
       var cablesFrame = document.getElementById('home-cables-frame');
       var stickersBooted = false;
+      var stickersReady = window.JOHO_FLOATING_ICONS.load({ page: 'home' });
       var rootEl = document.documentElement;
 
       function syncFallbackTheme() {
@@ -856,7 +875,7 @@
           .catch(function () {});
         loadScript('https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js', 'https://unpkg.com/interactjs/dist/interact.min.js')
           .then(function () {
-            return loadScript('scripts/stickers.js');
+            return window.JOHO_FLOATING_ICONS.loadStickerEngine(stickersReady);
           })
           .catch(function () {
             stickersBooted = false;

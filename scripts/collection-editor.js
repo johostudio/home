@@ -75,7 +75,6 @@ export function mountCollection(section, type, { token, status, connect, openPla
       copy.append(anchor);
     }
     const cover = art(imageOf(d), titleOf(current));
-    if (section === 'floating-icons' && cover.lastElementChild) cover.lastElementChild.style.rotate = (Number(d.rotation) || 0) + 'deg';
     box.append(cover, copy);
     $('entry-preview').replaceChildren(box);
     // Don't restart the entrance animation on every keystroke.

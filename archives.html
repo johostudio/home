@@ -65,7 +65,7 @@
     .archives-links {
       width: min(1120px, 100%);
       display: grid;
-      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: clamp(1rem, 3vw, 2.4rem);
       align-items: start;
       justify-items: center;
@@ -153,9 +153,11 @@
       }
 
       .archives-links {
-        grid-template-columns: repeat(2, minmax(150px, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.15rem 0.95rem;
       }
+
+      .archives-link:last-child { grid-column: 1 / -1; }
 
       .archives-link {
         gap: 0.5rem;
@@ -650,6 +652,16 @@
           </svg>
           <span class="archives-link-label">a cat shelter</span>
           <span class="archives-link-desc">cats 4 fun.</span>
+        </a>
+
+        <a href="/sticker-book" class="archives-link" title="a sticker book">
+          <svg aria-hidden="true" class="sketch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M6 3h11a3 3 0 0 1 3 3v8l-7 7H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+            <path d="M13 21v-4a3 3 0 0 1 3-3h4M2 8h4m-4 4h4m-4 4h4"/>
+            <path d="m13 6 .8 2.1L16 9l-2.2.8L13 12l-.9-2.2L10 9l2.1-.9Z" style="stroke-dasharray:none;stroke-width:1.2"/>
+          </svg>
+          <span class="archives-link-label">a sticker book</span>
+          <span class="archives-link-desc">make a page of your own</span>
         </a>
       </div>
     </div>

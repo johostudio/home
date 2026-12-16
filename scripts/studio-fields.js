@@ -38,18 +38,6 @@ export const definitions = {
     { key: 'cover', label: 'cover image url or path', full: true },
     { key: 'note', label: 'notes', type: 'textarea', full: true }
   ],
-  'floating-icons': [
-    { key: 'title', label: 'icon name', required: true },
-    { key: 'page', label: 'page', type: 'select', required: true, options: ['about', 'ihsoh'] },
-    { key: 'image', label: 'image url or path', required: true, full: true },
-    { key: 'alt', label: 'image alt text', full: true },
-    { key: 'caption', label: 'hover caption', type: 'textarea', full: true },
-    { key: 'x', label: 'x position', type: 'number' },
-    { key: 'y', label: 'y position', type: 'number' },
-    { key: 'size', label: 'size', type: 'number' },
-    { key: 'rotation', label: 'rotation', type: 'number' },
-    { key: 'spawnBias', label: 'mobile spawn bias', type: 'select', options: ['', 'left-top', 'right-top', 'left-bottom', 'right-bottom'] }
-  ],
   resume: [
     { key: 'title', label: 'page name', required: true },
     { key: 'html', label: 'resume content html', type: 'textarea', required: true, full: true }

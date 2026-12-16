@@ -2,7 +2,7 @@
   var path = window.location.pathname;
   var inSub = path.indexOf('/projects/') !== -1 || path.indexOf('/writeups/') !== -1;
   var base = inSub ? '../' : '';
-  var isArchivePage = /\/(archives|atlas|bookshelf|scrambled|cat-shelter)(?:\.html)?\/?$/.test(path);
+  var isArchivePage = /\/(archives|atlas|bookshelf|scrambled|cat-shelter|sticker-book)(?:\.html)?\/?$/.test(path);
   var isLightPage = path.indexOf('work') !== -1 || path.indexOf('autumn') !== -1;
   
   var isHome = (path === '/' || path.endsWith('/index.html') || path.endsWith('/index') || path === '' || path.indexOf('index') !== -1);

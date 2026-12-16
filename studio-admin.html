@@ -8,6 +8,7 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/styles/studio-admin.css">
   <link rel="stylesheet" href="/styles/atlas-editor.css">
+  <link rel="stylesheet" href="/styles/sticker-editor.css">
 </head>
 <body>
   <div id="studio-shell">
@@ -21,7 +22,7 @@
         <a href="#atlas" data-icon="atlas">atlas map</a>
         <a href="#bookshelf" data-icon="books">bookshelf</a>
         <a href="#autumn" data-icon="photo">autumn</a>
-        <a href="#floating-icons" data-icon="icons">floating icons</a>
+        <a href="#floating-icons" data-icon="icons">stickers</a>
         <a href="/resume-editor" data-icon="page">résumé</a>
         <small>music</small>
         <a href="#player" data-icon="record">record player</a>
@@ -115,11 +116,108 @@
       </div>
     </form>
   </dialog>
+  <template id="sticker-workspace">
+    <div class="columns se-workspace">
+      <section class="library panel" aria-label="Sticker library">
+        <div class="search-pane">
+          <div class="actions">
+            <input id="se-search" type="search" placeholder="search stickers" aria-label="Search stickers">
+            <select id="se-filter" aria-label="Filter stickers">
+              <option value="all">all stickers</option>
+              <option value="local">edited</option>
+              <option value="hidden">archived</option>
+            </select>
+          </div>
+          <div class="actions spread">
+            <small id="se-count" aria-live="polite"></small>
+            <button type="button" class="plain" id="se-export">export library ↓</button>
+          </div>
+        </div>
+        <div id="se-grid"><p class="empty">loading stickers…</p></div>
+        <div class="se-import">
+          <button type="button" id="se-choose">
+            <strong>+ add stickers</strong>
+            <small>drop, paste or choose images · 15 MB each</small>
+          </button>
+          <button type="button" class="plain" id="se-link" aria-expanded="false" aria-controls="se-from-url">add from URL</button>
+          <form id="se-from-url" class="actions" hidden>
+            <input id="se-new-url" type="text" placeholder="https://… or /images/sticker.png" aria-label="New sticker URL or site path" autocomplete="off" required>
+            <button class="compact" type="submit">add</button>
+          </form>
+          <input id="se-files" type="file" accept="image/png,image/webp,image/gif,image/jpeg,image/avif" multiple hidden>
+        </div>
+      </section>
+      <section class="panel se-detail" aria-label="Sticker settings" hidden>
+        <div class="editor-head actions spread">
+          <h2 id="se-heading"></h2>
+          <div class="actions">
+            <button type="button" id="se-revert">discard edits</button>
+            <button type="button" id="se-archive"></button>
+          </div>
+        </div>
+        <div class="inspector">
+          <div class="se-preview">
+            <img id="se-image" alt="">
+            <small id="se-placeholder"></small>
+            <span id="se-caption-preview"></span>
+          </div>
+          <div class="actions spread se-source">
+            <button type="button" id="se-replace" class="compact">replace image</button>
+            <button type="button" id="se-url-toggle" class="plain" aria-controls="se-url-field">image URL</button>
+          </div>
+          <label id="se-url-field" hidden>image URL or site path<input id="se-url" type="text" placeholder="https://… or /images/sticker.png" autocomplete="off"></label>
+          <div class="fields">
+            <label>name<input id="se-title" maxlength="120" placeholder="sticker name"></label>
+            <label>hover caption<input id="se-caption" maxlength="400" placeholder="optional"></label>
+          </div>
+          <section aria-label="Page assignments">
+            <div class="actions spread">
+              <h3>show on</h3>
+              <button type="button" id="se-all" class="plain">select all</button>
+            </div>
+            <div class="se-pages" id="se-pages"></div>
+            <button type="button" id="se-apply" class="compact" hidden></button>
+          </section>
+          <div class="fields se-sliders">
+            <label><span>size <output id="se-size-value" for="se-size"></output></span>
+              <input type="range" id="se-size" min="40" max="400" step="1">
+            </label>
+            <label><span>rotation <output id="se-rotation-value" for="se-rotation"></output></span>
+              <input type="range" id="se-rotation" min="-180" max="180" step="1">
+            </label>
+          </div>
+          <details id="se-more">
+            <summary>alt text, placement &amp; order</summary>
+            <div class="fields">
+              <label class="full">image alt text<input id="se-alt" maxlength="400" placeholder="defaults to the sticker name"></label>
+              <label class="checkbox full"><input id="se-fixed" type="checkbox">set a starting position instead of scattering</label>
+              <label>starting x (px)<input type="number" id="se-x" placeholder="0"></label>
+              <label>starting y (px)<input type="number" id="se-y" placeholder="0"></label>
+              <label>preferred corner<select id="se-spawnBias">
+                <option value="">automatic</option><option value="left-top">top left</option>
+                <option value="right-top">top right</option><option value="left-bottom">bottom left</option>
+                <option value="right-bottom">bottom right</option>
+              </select></label>
+              <label>sort order<input type="number" id="se-order" min="-100000" max="100000"></label>
+            </div>
+          </details>
+        </div>
+        <div class="save-row actions spread">
+          <small class="save-state" id="se-state" role="status"></small>
+          <div class="actions">
+            <button type="button" id="se-batch" hidden></button>
+            <button type="button" class="primary" id="se-publish">publish</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </template>
   <script src="/scripts/cloudflare-config.js"></script>
   <script src="/scripts/content-api.js"></script>
   <script src="/scripts/gallery-data.js"></script>
   <script src="/scripts/atlas-data.js"></script>
   <script src="/scripts/atlas-editor.js"></script>
+  <script src="/scripts/sticker-catalog.js"></script>
   <script type="module" src="/scripts/studio-admin.js"></script>
 </body>
 </html>
