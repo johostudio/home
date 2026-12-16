@@ -133,7 +133,7 @@ var GALLERY_PROJECTS = [
     category: 'videography',
     date: '2026-12',
     description: 'I colour-graded the footage, designed the titles and recorded sound on set for our short documentary at Neptune Palace.',
-    thumb: 'projects/media/a-little-dim-sum/thumb.webp',
+    thumb: 'projects/media/a-little-dim-sum/title-dumplings.webp',
     href: 'projects/a-little-dim-sum'
   },
 

@@ -35,7 +35,7 @@
     }, { passive: true });
   }
   const scenes = all('.scene');
-  const stills = ['Steam rising from covered baskets.', 'Custard pouring into pastry shells.', 'Har gow in a bamboo steamer.'];
+  const stills = ['The bilingual title over har gow and egg tarts.', 'Steam rising from covered baskets.', 'Custard pouring into pastry shells.', 'Har gow in a bamboo steamer.'];
   let scene = 0;
   carousel($('.scene-switch'), direction => {
     scenes[scene].classList.remove('current');
@@ -43,7 +43,7 @@
     scenes[scene].classList.add('current');
     $('#count').textContent = String(scene + 1).padStart(2, '0');
     $('.meter').style.setProperty('--step', scene * 100 + '%');
-    $('#scene-caption').textContent = 'Still ' + (scene + 1) + ' of 3. ' + stills[scene];
+    $('#scene-caption').textContent = 'Still ' + (scene + 1) + ' of ' + scenes.length + '. ' + stills[scene];
     animate($('#count'), [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }]);
   }, $('.hero'));
 
@@ -372,7 +372,6 @@
     }
   });
 
-  const hero = $('.hero');
   const art = $('.hero-art');
   const anchors = all('.sections a');
   const chapters = anchors.map(a => $(a.hash));
@@ -382,7 +381,7 @@
     scheduled = false;
     const offset = Math.max(0, window.scrollY);
     const length = document.documentElement.scrollHeight - innerHeight;
-    const drift = reduced.matches ? 0 : Math.min(hero.offsetHeight, offset) * .05;
+    const drift = reduced.matches ? 0 : Math.min(art.offsetHeight, offset) * .05;
     let section = 0;
     chapters.forEach((el, i) => {
       if (el.getBoundingClientRect().top <= innerHeight * .32) section = i;
